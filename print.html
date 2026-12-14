@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printable 2D net — Fold3D</title>
+<meta name="description" content="Print the flat net of any Fold3D solid: solid cut lines, dashed fold lines and numbered glue tabs, sized to one page. Download it as an SVG for worksheets.">
+<link rel="canonical" href="https://3d.wishwifi.com/print.html">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#4f46e5">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%236366f1'/%3E%3Cpath d='M50 22 L76 40 L50 58 L24 40 Z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css?v=20261215a">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8530756154544319" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="./">
+      <span class="brand-mark" aria-hidden="true">◈</span>
+      <span class="brand-text"><b>Fold3D</b><span>Printable nets</span></span>
+    </a>
+    <nav class="nav" aria-label="Sections">
+      <a href="./">3D lab</a>
+      <a href="./#studio">Shape Studio</a>
+      <a class="nav-cta" href="./#lab">Start folding</a>
+    </nav>
+  </div>
+</header>
+
+<main class="print-shell">
+  <h1 style="font-size:clamp(1.5rem,4vw,2.1rem);margin-top:10px">Printable net</h1>
+  <p id="netLead" style="max-width:62ch">Cut on the black lines, score and fold on the red dashed lines, then glue the pale tabs inside. Print at 100% — do not use "fit to page" if you want the size we drew.</p>
+
+  <div class="print-toolbar no-print">
+    <button type="button" class="btn btn-primary" id="printBtn">🖨 Print this page</button>
+    <button type="button" class="btn" id="dlBtn">⬇ Download SVG</button>
+    <a class="btn btn-ghost" id="backLink" href="./">← Back to the 3D lab</a>
+    <button type="button" class="btn btn-ghost" id="copyNet">Copy link to this net</button>
+  </div>
+
+  <div class="sheet" id="sheet" aria-live="polite"></div>
+
+  <div class="no-print" style="margin-top:16px">
+    <h2 style="font-size:1.05rem">Other nets</h2>
+    <div class="chips" id="netChips"></div>
+  </div>
+
+  <div class="no-print" style="margin-top:26px">
+    <div class="ad-label" style="font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:#a9b3c8;text-align:center">Advertisement</div>
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8530756154544319" data-ad-slot="7372049826" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+
+  <p class="footer-note no-print">Tip: card stock 160–220 gsm keeps the hinges crisp. Score every dashed line with a blunt ruler before you fold, and glue the tabs inside the solid so they disappear.</p>
+</main>
+
+<footer class="site-footer no-print">
+  <div class="footer-inner">
+    <div>
+      <p style="font-size:.86rem;max-width:34ch">Fold3D · a free pull-the-string geometry lab. Nets are generated in your browser.</p>
+    </div>
+    <div>
+      <h4>More</h4>
+      <a href="https://www.wishwifi.com/" target="_blank" rel="noopener">Wish WiFi blog</a>
+      <a href="https://calc.wishwifi.com/" target="_blank" rel="noopener">Free calculators</a>
+    </div>
+    <div>
+      <h4>This site</h4>
+      <a href="./">3D lab</a>
+      <a href="privacy.html">Privacy &amp; cookies</a>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/core.js?v=20261215a"></script>
+<script>
+(function () {
+  var F = window.Fold3D;
+  var toastEl = document.getElementById('toast');
+  function toast(m) { toastEl.textContent = m; toastEl.classList.add('show'); setTimeout(function () { toastEl.classList.remove('show'); }, 1800); }
+
+  var p = new URLSearchParams(location.search);
+  var spec = F.parseQuery(location.search);
+  if (!spec && p.get('shape')) spec = F.specFromPreset(p.get('shape'));
+  if (!spec) spec = F.specFromPreset('cube');
+
+  function draw() {
+    var m = F.measure(spec);
+    document.getElementById('sheet').innerHTML = F.netSVG(spec);
+    document.title = 'Printable net — ' + spec.name + ' — Fold3D';
+    document.getElementById('backLink').href = './?s=' + F.encode(spec);
+    document.getElementById('netLead').textContent =
+      'A ' + spec.name + ' — ' + m.faces + ' faces, ' + m.edges + ' edges, ' + m.vertices +
+      ' vertices (V − E + F = ' + m.euler + '). Cut on the black lines, score and fold on the red dashed lines, then glue the pale tabs inside. Print at 100% — do not use "fit to page" if you want the size we drew.';
+    history.replaceState(null, '', '?s=' + F.encode(spec));
+  }
+
+  document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+  document.getElementById('dlBtn').addEventListener('click', function () {
+    var svg = F.netSVG(spec);
+    var blob = new Blob([svg], { type: 'image/svg+xml' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'fold3d-net-' + spec.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.svg';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    toast('Net saved as SVG');
+  });
+  document.getElementById('copyNet').addEventListener('click', function () {
+    var url = location.origin + location.pathname + '?s=' + F.encode(spec);
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast('Link copied'); });
+    else toast(url);
+  });
+
+  var chips = document.getElementById('netChips');
+  F.PRESETS.forEach(function (pre) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.innerHTML = '<span class="e">' + pre.emoji + '</span>' + pre.name;
+    b.setAttribute('aria-pressed', String(pre.name === spec.name));
+    b.addEventListener('click', function () {
+      spec = F.specFromPreset(pre.id);
+      draw();
+      Array.prototype.forEach.call(chips.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    });
+    chips.appendChild(b);
+  });
+
+  draw();
+})();
+</script>
+</body>
+</html>
