@@ -398,6 +398,7 @@
 
   /* ------------------------------------------------------------- fold UI */
   var cord = $('cord'), knot = $('cordKnot'), fill = $('cordFill'), readout = $('foldPct');
+  var KNOB = 22;   /* half of the 44px thumb, so it never hangs off the track */
 
   function setFold(t, fromLoop) {
     t = Math.max(0, Math.min(1, t));
@@ -406,13 +407,24 @@
     if (cord) {
       cord.setAttribute('aria-valuenow', Math.round(t * 100));
       var horizontal = cord.clientWidth > cord.clientHeight;
+      var knob = KNOB;                      /* half of the 44px thumb */
       if (knot) {
-        knot.style[horizontal ? 'left' : 'top'] = (t * 100) + '%';
-        knot.style[horizontal ? 'top' : 'left'] = '50%';
+        if (horizontal) {
+          knot.style.left = 'calc(' + (t * 100).toFixed(2) + '% + ' + ((0.5 - t) * 2 * knob).toFixed(1) + 'px)';
+          knot.style.top = '50%';
+        } else {
+          knot.style.top = 'calc(' + (t * 100).toFixed(2) + '% + ' + ((0.5 - t) * 2 * knob).toFixed(1) + 'px)';
+          knot.style.left = '50%';
+        }
       }
       if (fill) {
-        if (horizontal) { fill.style.width = (t * 100) + '%'; fill.style.height = '100%'; }
-        else { fill.style.height = (t * 100) + '%'; fill.style.width = '100%'; }
+        if (horizontal) {
+          fill.style.width = 'calc(' + (t * 100).toFixed(2) + '% + ' + ((0.5 - t) * 2 * knob).toFixed(1) + 'px)';
+          fill.style.height = '100%';
+        } else {
+          fill.style.height = 'calc(' + (t * 100).toFixed(2) + '% + ' + ((0.5 - t) * 2 * knob).toFixed(1) + 'px)';
+          fill.style.width = '100%';
+        }
       }
     }
     var row = $('foldAngle');
@@ -432,7 +444,8 @@
     function posToT(ev) {
       var r = cord.getBoundingClientRect();
       var horizontal = r.width > r.height;
-      var v = horizontal ? (ev.clientX - r.left) / r.width : (ev.clientY - r.top) / r.height;
+      var span = horizontal ? (r.width - KNOB * 2) : (r.height - KNOB * 2);
+      var v = horizontal ? (ev.clientX - r.left - KNOB) / (span || 1) : (ev.clientY - r.top - KNOB) / (span || 1);
       return Math.max(0, Math.min(1, v));
     }
     cord.addEventListener('pointerdown', function (ev) {
