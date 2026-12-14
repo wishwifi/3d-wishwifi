@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Fold3D — Pull-the-String 3D Geometry Lab for Kids</title>
-<meta name="description" content="Pull the string and a flat 2D net folds into a 3D solid — cube, prisms, pyramids, tetrahedron and octahedron. Free interactive geometry lab for kids and classrooms, with a custom shape studio, printable nets and shareable links.">
+<title>Fold3D — pull a net into 3D, or snap a photo and fold it</title>
+<meta name="description" content="Pull the string and a flat 2D net folds into a 3D solid. Or snap a photo: Fold3D picks the closest solid and wraps your photo onto it. Cube, prisms, pyramids, octahedron — free, no sign-up.">
 <link rel="canonical" href="https://3d.wishwifi.com/">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="theme-color" content="#4f46e5">
@@ -12,328 +12,128 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Fold3D">
 <meta property="og:locale" content="en_US">
-<meta property="og:title" content="Fold3D — Pull the string, fold a net into a solid">
-<meta property="og:description" content="An interactive 3D geometry lab: drag the string and watch 8 polyhedra fold from flat nets into solids. Build your own, print the net, share the link.">
+<meta property="og:title" content="Fold3D — pull the string, fold a net into a solid">
+<meta property="og:description" content="Snap a photo or pick a shape: a flat net folds up into a 3D solid as you pull the slider. Free, no sign-up, works on phones.">
 <meta property="og:url" content="https://3d.wishwifi.com/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Fold3D — Pull-the-String 3D Geometry Lab">
-<meta name="twitter:description" content="Flat net → 3D solid, one pull of the string. Free, no sign-up, works on phones.">
+<meta name="twitter:title" content="Fold3D — snap a photo, fold it into 3D">
+<meta name="twitter:description" content="Flat net → 3D solid, one pull. Or photograph an object and watch your photo fold up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%236366f1'/%3E%3Cpath d='M50 22 L76 40 L50 58 L24 40 Z' fill='%23fff' opacity='.95'/%3E%3Cpath d='M24 40 L24 62 L50 80 L50 58 Z' fill='%23fff' opacity='.65'/%3E%3Cpath d='M76 40 L76 62 L50 80 L50 58 Z' fill='%23fff' opacity='.8'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://pagead2.googlesyndication.com">
-<link rel="stylesheet" href="assets/style.css?v=20261215a">
+<link rel="stylesheet" href="assets/style.css?v=20261215b">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8530756154544319" crossorigin="anonymous"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Fold3D","alternateName":"Fold3D — Interactive Pull-Up 3D Geometry Lab","url":"https://3d.wishwifi.com/","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires JavaScript and WebGL","inLanguage":"en","isAccessibleForFree":true,"description":"An interactive 3D geometry lab where a flat 2D net folds into a solid as you pull a string. Includes 8 polyhedra, a custom shape studio, printable nets and shareable links.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Wish WiFi","url":"https://www.wishwifi.com/"},"audience":{"@type":"EducationalAudience","educationalRole":"student"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a net in geometry?","acceptedAnswer":{"@type":"Answer","text":"A net is a flat shape you can fold up to make a 3D solid. A cube's net is six squares joined edge to edge; fold the squares along their shared edges and you get a cube. Fold3D shows exactly that: the flat net on screen folds along its hinges into the solid."}},{"@type":"Question","name":"Is Fold3D free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every shape, the custom shape studio, the printable nets and the share links are free, with no account and no sign-up. The site is supported by advertising."}},{"@type":"Question","name":"Does it work on a phone?","acceptedAnswer":{"@type":"Answer","text":"Yes. The layout is built for phones from 360 pixels wide, and the string turns into a horizontal slider you can drag with a thumb."}},{"@type":"Question","name":"Which solids are included?","acceptedAnswer":{"@type":"Answer","text":"Cube, triangular prism, square pyramid, tetrahedron, octahedron, pentagonal prism, hexagonal prism and hexagonal pyramid, plus any prism or pyramid with a 3- to 12-sided base that you build in the studio."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Fold3D","alternateName":"Fold3D — pull-up 3D geometry lab","url":"https://3d.wishwifi.com/","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","browserRequirements":"Requires JavaScript and WebGL","inLanguage":"en","isAccessibleForFree":true,"description":"A flat 2D net folds into a 3D solid as you pull a slider, or you snap a photo and the site wraps it onto the closest solid. Includes 8 polyhedra, a custom shape builder, printable nets and shareable links.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Wish WiFi","url":"https://www.wishwifi.com/"},"audience":{"@type":"EducationalAudience","educationalRole":"student"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is a net in geometry?","acceptedAnswer":{"@type":"Answer","text":"A net is a flat shape that folds up into a 3D solid. A cube's net is six squares joined edge to edge; fold along the shared edges and you get a cube. Fold3D animates that fold, hinge by hinge, as you pull the slider."}},{"@type":"Question","name":"How does the photo feature work?","acceptedAnswer":{"@type":"Answer","text":"Snap a photo and Fold3D measures the object's outline in your browser — its width-to-height ratio, how much of its box it fills, and whether it narrows at the top. That picks the closest solid. Your photo is then cut into the faces of the net, so it folds up as the solid. Nothing is uploaded and no paid AI service is called."}},{"@type":"Question","name":"Is Fold3D free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Every shape, the photo fold, the printable nets and the share links are free, with no account and no sign-up. The site is supported by advertising."}},{"@type":"Question","name":"Does it work on a phone?","acceptedAnswer":{"@type":"Answer","text":"Yes. The layout is built for phones from 360 pixels wide, and Snap Photo opens the phone's camera directly."}},{"@type":"Question","name":"Which solids are included?","acceptedAnswer":{"@type":"Answer","text":"Cube, triangular prism, square pyramid, tetrahedron, octahedron, pentagonal prism, hexagonal prism and hexagonal pyramid, plus any prism or pyramid with a 3- to 12-sided base that you build in Make Shape."}}]}</script>
 </head>
 <body>
 <a class="sr-only" href="#lab">Skip to the 3D lab</a>
 
-<header class="site-header">
-  <div class="header-inner">
-    <a class="brand" href="./">
-      <span class="brand-mark" aria-hidden="true">◈</span>
-      <span class="brand-text"><b>Fold3D</b><span>Pull-up geometry lab</span></span>
-    </a>
-    <nav class="nav" aria-label="Sections">
-      <a href="#studio">Shape Studio</a>
-      <a href="#print">Print a net</a>
-      <a href="#how">How it works</a>
-      <a href="#faq">FAQ</a>
-      <a class="nav-cta" href="#lab">Start folding</a>
-    </nav>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./"><h1 class="brand-h1"><span class="brand-mark" aria-hidden="true">◈</span>Fold3D<span class="sr-only"> — pull a flat net into a 3D solid, or snap a photo and fold that</span></h1></a>
+    <div class="topbar-tools">
+      <a class="icon-btn" href="print.html" aria-label="Printable nets" title="Printable nets">🖨</a>
+      <button type="button" class="icon-btn" id="helpBtn" aria-label="How it works" title="How it works">?</button>
+    </div>
   </div>
 </header>
 
-<main>
-  <section class="hero wrap">
-    <span class="kicker">🎈 Free · no sign-up · works on phones</span>
-    <h1>Pull the string. Watch a flat net <span class="grad">fold into a solid.</span></h1>
-    <p class="lede">Every 3D shape starts life as a flat piece of paper. Drag the string and the net lifts, hinges and closes into a cube, pyramid or octahedron — then let it fall flat again. Spin it, paint it, print it, send the link to a friend.</p>
-    <div class="hero-badges">
-      <span>8 solids + any 3–12 sided prism or pyramid</span>
-      <span>Live faces · edges · vertices · V − E + F = 2</span>
-      <span>Printable nets with glue tabs</span>
-    </div>
-  </section>
+<main id="lab" class="game">
+  <div class="stage" id="stage">
+    <canvas id="view" aria-label="3D view of the folding solid. Drag to spin the model."></canvas>
 
-  <div class="ad-wrap">
-    <div class="ad-label">Advertisement</div>
-    <div class="ad-slot">
-      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8530756154544319" data-ad-slot="7372049826" data-ad-format="auto" data-full-width-responsive="true"></ins>
-      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    <div class="chipbar">
+      <div class="chips" id="shapeChips" role="group" aria-label="Pick a solid"></div>
     </div>
+
+    <div class="stage-tools">
+      <button type="button" class="icon-btn" id="modeBtn" data-mode="color" aria-label="Display: color" title="Display: color">🎨</button>
+      <button type="button" class="icon-btn" id="resetView" aria-label="Reset the view" title="Reset the view">⟲</button>
+      <button type="button" class="icon-btn" id="pngBtn" aria-label="Save a PNG snapshot" title="Save a PNG snapshot">⬇</button>
+    </div>
+
+    <button type="button" class="play-fab" id="playBtn" aria-pressed="false" aria-label="Play the fold"><span aria-hidden="true">▶</span></button>
   </div>
 
-  <section class="lab wrap" id="lab" aria-labelledby="lab-title">
-    <h2 id="lab-title" class="sr-only">The 3D folding lab</h2>
-    <div class="lab-grid">
-      <div class="stage-wrap">
-        <div class="stage" id="stage">
-          <canvas id="view" aria-label="3D view of the folding solid. Drag to spin the model."></canvas>
-          <div class="stage-top">
-            <div class="seg" role="group" aria-label="Display mode">
-              <button type="button" data-mode="color" aria-pressed="true">Colour</button>
-              <button type="button" data-mode="solid" aria-pressed="false">Solid</button>
-              <button type="button" data-mode="xray" aria-pressed="false">X-Ray</button>
-            </div>
-            <div class="tools">
-              <button type="button" class="icon-btn" id="resetView" title="Reset the view" aria-label="Reset the view">⟲</button>
-              <button type="button" class="icon-btn" id="snapBtn" title="Save a PNG snapshot" aria-label="Save a PNG snapshot">⬇</button>
-            </div>
-          </div>
-
-          <div class="fold-readout"><b id="foldPct">0</b><span>% folded</span></div>
-
-          <div class="cord" id="cord" role="slider" tabindex="0"
-               aria-label="Pull the string to fold the net into a solid"
-               aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="vertical">
-            <div class="cord-rail" aria-hidden="true"></div>
-            <div class="cord-fill" id="cordFill" aria-hidden="true"></div>
-            <div class="cord-knot" id="cordKnot" aria-hidden="true">⇣</div>
-            <div class="cord-hint" aria-hidden="true">pull</div>
-          </div>
-        </div>
-        <div class="stage-caption">
-          <span>Drag the string · drag the model to spin · tap a face to paint it</span>
-        </div>
+  <div class="dock">
+    <div class="pull">
+      <span class="pull-label">Pull to Fold</span>
+      <div class="cord" id="cord" role="slider" tabindex="0"
+           aria-label="Pull the string to fold the net into a solid"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal">
+        <div class="cord-rail" aria-hidden="true"><div class="cord-fill" id="cordFill"></div></div>
+        <div class="cord-knot" id="cordKnot" aria-hidden="true">⇢</div>
       </div>
-
-      <aside class="panel" aria-label="Controls and live measurements">
-        <div class="card">
-          <h2 class="panel-title">Pick a solid</h2>
-          <div class="chips" id="shapeChips" role="group" aria-label="Choose a solid"></div>
-        </div>
-
-        <div class="card">
-          <div class="play-row">
-            <button type="button" class="btn btn-primary" id="playBtn" aria-pressed="false"><span aria-hidden="true">▶</span> Play</button>
-            <button type="button" class="btn btn-ghost" id="flatBtn">Flat</button>
-            <button type="button" class="btn btn-ghost" id="closeBtn">Closed</button>
-            <button type="button" class="btn btn-ghost" id="resetBtn">Reset</button>
-          </div>
-          <div class="field" style="margin:12px 0 0">
-            <label for="speed">Folding speed <output>normal</output></label>
-            <input type="range" id="speed" min="0.2" max="1.6" step="0.1" value="0.55" aria-label="Folding speed">
-          </div>
-        </div>
-
-        <div class="card">
-          <h2 class="panel-title">Live shape data</h2>
-          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px">
-            <b id="iName" style="font-size:1.02rem">Cube</b><span id="specName" class="sr-only">Cube</span>
-            <span id="iBadge" class="hint" style="margin:0">Prism</span>
-          </div>
-          <div class="stat-grid">
-            <div class="stat"><b id="iFaces">6</b><span>Faces</span></div>
-            <div class="stat"><b id="iEdges">12</b><span>Edges</span></div>
-            <div class="stat"><b id="iVertices">8</b><span>Vertices</span></div>
-            <div class="stat"><b id="iAreaStat" style="font-size:1rem">—</b><span>Area</span></div>
-          </div>
-          <div class="euler"><span>Euler's formula</span><code id="iEuler">8 − 12 + 6 = 2</code></div>
-          <div class="rows">
-            <div class="row"><span>Surface area</span><b><span id="iArea">—</span> <span id="iAreaUnit">square u</span></b></div>
-            <div class="row"><span>Volume (closed)</span><b><span id="iVolume">—</span> <span id="iVolUnit">cubic u</span></b></div>
-            <div class="row"><span>Base perimeter</span><b id="iPerim">—</b></div>
-            <div class="row"><span>Hinge turned now</span><b id="foldAngle">0°</b></div>
-          </div>
-          <p class="hint">One grid unit = the base circumradius you set (1.0 by default). Area and volume describe the closed solid.</p>
-        </div>
-      </aside>
+      <b class="pull-read"><span id="foldPct">0</span>%</b>
     </div>
-  </section>
 
-  <div class="ad-wrap">
-    <div class="ad-label">Advertisement</div>
-    <div class="ad-slot">
-      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8530756154544319" data-ad-slot="7372049826" data-ad-format="fluid" data-ad-layout="in-article"></ins>
-      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    <div class="actions">
+      <div class="snap-wrap">
+        <button type="button" class="act act-main" id="snapBtn"><span class="ico" aria-hidden="true">📷</span>Snap Photo</button>
+        <button type="button" class="snap-more" id="snapMore" aria-label="More photo options" title="More photo options">⌄</button>
+      </div>
+      <button type="button" class="act" id="shapeBtn"><span class="ico" aria-hidden="true">◻</span>Make Shape</button>
+      <a class="act" id="printLink" href="print.html"><span class="ico" aria-hidden="true">🖨</span>Print Net</a>
+      <button type="button" class="act" id="shareBtn"><span class="ico" aria-hidden="true">↗</span>Share</button>
     </div>
-  </div>
 
-  <section class="section wrap" id="studio" aria-labelledby="studio-title">
-    <div class="section-head">
-      <div>
-        <h2 id="studio-title">Custom Shape Studio</h2>
-        <p>Design a solid that has never existed: choose how many sides the base has (3 to 12), stand it up as a prism or lean it into a pyramid, set the height, then paint the faces and stick emoji on them. Build it and it appears in the lab above, ready to fold.</p>
-      </div>
+    <div class="photo-badge" id="photoBadge" hidden>
+      <span aria-hidden="true">📷</span><b id="photoName">photo</b>
+      <button type="button" id="photoClear" aria-label="Remove the photo">✕</button>
     </div>
-    <div class="studio-grid">
-      <form class="card" id="studioForm">
-        <div class="field">
-          <label for="stSides">Base polygon sides <output>6</output></label>
-          <input type="range" id="stSides" min="3" max="12" step="1" value="6">
-        </div>
-        <div class="field">
-          <span class="field-label">Shape family</span>
-          <div class="seg" role="group" aria-label="Shape family">
-            <button type="button" data-kind="prism" aria-pressed="true">Prism (straight up)</button>
-            <button type="button" data-kind="pyramid" aria-pressed="false">Pyramid (leaning in)</button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="stHeight">Height <output>1.50</output></label>
-          <input type="range" id="stHeight" min="0.3" max="4.5" step="0.05" value="1.5">
-        </div>
-        <div class="field">
-          <label for="stRadius">Base size <output>1.20</output></label>
-          <input type="range" id="stRadius" min="0.45" max="3" step="0.05" value="1.2">
-        </div>
-        <div class="field">
-          <span class="field-label">Face colours</span>
-          <div class="swatches" id="palette" role="group" aria-label="Face colours"></div>
-          <p class="hint">Pick a colour, then tap any face in the 3D view to paint it.</p>
-        </div>
-        <div class="field">
-          <span class="field-label">Stickers</span>
-          <div class="emoji-row" id="stickers" role="group" aria-label="Stickers"></div>
-          <p class="hint">Pick a sticker, then tap a face. The last button clears a face.</p>
-        </div>
-        <div class="play-row">
-          <button type="submit" class="btn btn-primary">Build it in the lab</button>
-          <button type="button" class="btn btn-ghost" id="randomize">Surprise me</button>
-        </div>
-      </form>
-      <div class="studio-summary" id="studioSummary"></div>
-    </div>
-  </section>
 
-  <section class="section wrap" id="print" aria-labelledby="print-title">
-    <div class="section-head">
-      <div>
-        <h2 id="print-title">Print it, cut it, glue it</h2>
-        <p>Screen time ends, paper begins. Every shape in the lab has a printable net with solid cut lines, dashed fold lines and numbered glue tabs — one A4 page, no scaling needed.</p>
-      </div>
-    </div>
-    <div class="card two-col">
-      <div>
-        <h3>What you get on the sheet</h3>
-        <p style="margin-bottom:8px">The net of the solid you are looking at, drawn to fit a single page, with the face numbers and the shape's face, edge and vertex count printed underneath. Red dashed lines fold, black solid lines cut, and the pale flaps are glue tabs.</p>
-        <p class="hint">Tip: print on card stock (160–220 gsm) so the hinges hold their shape. Score the dashed lines with a blunt ruler before folding.</p>
-      </div>
-      <div>
-        <h3>Ready?</h3>
-        <p style="margin-bottom:12px">Open the current shape as a print page, or download the net as an SVG to drop into a worksheet.</p>
-        <div class="play-row" style="flex-wrap:wrap">
-          <a class="btn btn-primary" href="print.html" id="printLink">Open printable net</a>
-          <a class="btn btn-ghost" href="print.html?shape=cube">Try the cube</a>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section wrap" id="share" aria-labelledby="share-title">
-    <div class="section-head">
-      <div>
-        <h2 id="share-title">Send your shape to a friend</h2>
-        <p>The whole shape — sides, size, height, every colour and sticker — travels inside the link. Whoever opens it sees exactly your solid, flat on the table, and can pull the string themselves.</p>
-      </div>
-    </div>
-    <div class="card">
-      <div class="share-row">
-        <label class="sr-only" for="shareUrl">Share link</label>
-        <input id="shareUrl" type="text" readonly value="https://3d.wishwifi.com/">
-        <button type="button" class="btn btn-primary" id="copyBtn">Copy link</button>
-        <button type="button" class="btn" id="nativeShare">Share…</button>
-      </div>
-      <div class="share-btns">
-        <a class="btn sb-x" id="xShare" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener">𝕏 Post</a>
-        <a class="btn sb-wa" id="waShare" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a>
-        <button type="button" class="btn sb-kk" id="kkShare">KakaoTalk</button>
-        <button type="button" class="btn" id="pngBtn">Save a PNG snapshot</button>
-        <a class="btn btn-ghost" id="printLink2" href="print.html">Printable net</a>      </div>
-    </div>
-  </section>
-
-  <section class="section wrap" id="how" aria-labelledby="how-title">
-    <div class="section-head">
-      <div>
-        <h2 id="how-title">Why a net folds into a solid</h2>
-        <p>Three ideas do all the work — and they are the same three ideas your scissors-and-glue lesson teaches.</p>
-      </div>
-    </div>
-    <div class="steps">
-      <div class="step">
-        <div class="num">1</div>
-        <h3>Hinges, not magic</h3>
-        <p>Faces that share an edge share a hinge. Folding never stretches a face: it only turns it around that edge. Every frame in the lab is a real rigid rotation, so the shape you see could be built from card.</p>
-      </div>
-      <div class="step">
-        <div class="num">2</div>
-        <h3>The fold angle comes from the shape</h3>
-        <p>A prism wall turns exactly 90°. A pyramid face turns further — past vertical — because it has to lean in and meet the others at the apex. The taller the pyramid, the closer that turn gets to 90°.</p>
-      </div>
-      <div class="step">
-        <div class="num">3</div>
-        <h3>Faces − edges + vertices = 2</h3>
-        <p>Every closed shape you can build without holes obeys Euler's formula. Check the card while you fold: the numbers never change, because folding does not add or remove faces, edges or corners.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section wrap" aria-labelledby="class-title">
-    <div class="section-head">
-      <div>
-        <h2 id="class-title">Five minutes in class</h2>
-        <p>No prep, no printing — just a projector or a phone passed around.</p>
-      </div>
-    </div>
-    <div class="card two-col">
-      <div>
-        <h3>Predict, then pull</h3>
-        <p>Show the flat net first (press <b>Flat</b>) and ask what it will become. Cubes are easy; an octahedron is a genuine surprise. Pull the string slowly and stop at 50%: which faces are already touching?</p>
-        <h3 style="margin-top:14px">Count before you believe</h3>
-        <p>Ask for faces, edges and vertices from the picture, then check the card. Then switch to <b>X-Ray</b> and find the hidden back faces.</p>
-      </div>
-      <div>
-        <h3>Design a dice</h3>
-        <p>In the Shape Studio, build a 12-sided prism and paint one face gold. Which solid would make a fair die? (Only the platonic ones — and that is a great argument to have.)</p>
-        <h3 style="margin-top:14px">Paper proof</h3>
-        <p>Print the same shape and fold it for real. The moment the paper closes is the moment the idea lands.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section wrap faq" id="faq" aria-labelledby="faq-title">
-    <h2 id="faq-title">Questions</h2>
-    <details>
-      <summary>What is a net in geometry?</summary>
-      <p>A net is a flat arrangement of faces that folds up into a 3D solid. A cube's net is six squares joined edge to edge; fold along the shared edges and the squares become the six sides of a cube. Fold3D animates exactly that fold, hinge by hinge.</p>
-    </details>
-    <details>
-      <summary>Does it cost anything?</summary>
-      <p>No. Every shape, the studio, the printable nets and the share links are free and need no account. The site is paid for by the advertisements on the page.</p>
-    </details>
-    <details>
-      <summary>Why is my shape not closing?</summary>
-      <p>If it is a shape you built in the studio, check the height and base size — very flat pyramids look almost like their nets. Press <b>Closed</b> to jump straight to the finished solid, or <b>Reset</b> to start again.</p>
-    </details>
-    <details>
-      <summary>Does it work on a phone or a tablet?</summary>
-      <p>Yes. Layout is built for screens from 360 px wide; on a phone the string becomes a horizontal slider you drag with a thumb, and the whole 3D view responds to touch and drag.</p>
-    </details>
-    <details>
-      <summary>Can I use the nets in a worksheet or a classroom pack?</summary>
-      <p>Yes — print them or download the SVG and use them in your own teaching material. Please keep the small Fold3D credit line on the sheet, and do not resell the sheets on their own.</p>
-    </details>
-  </section>
-
-  <div class="ad-wrap">
-    <div class="ad-label">Advertisement</div>
-    <div class="ad-slot">
-      <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8530756154544319" data-ad-slot="7372049826" data-ad-format="auto" data-full-width-responsive="true"></ins>
-      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-    </div>
+    <p class="statline"><b id="iName">Cube</b><span><b id="iFaces">6</b> faces</span><span><b id="iEdges">12</b> edges</span><span><b id="iVertices">8</b> vertices</span><span>V − E + F = <b id="iEuler">8 − 12 + 6 = 2</b></span></p>
   </div>
 </main>
+
+<div class="ad-wrap">
+  <div class="ad-label">Advertisement</div>
+  <div class="ad-slot">
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8530756154544319" data-ad-slot="7372049826" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+</div>
+
+<section class="about" aria-label="About Fold3D">
+  <details>
+    <summary>How it works</summary>
+    <p>Faces that share an edge share a hinge, so folding never stretches a face — it only turns it around that edge. A prism wall turns exactly 90°; a pyramid face turns further, past vertical, to meet the others at the apex. Every closed shape obeys V − E + F = 2, and folding never changes the count.</p>
+    <p>Tip: press <b>Flat</b> (pull the slider back to 0%) and ask what the net will become. A cube is easy; an octahedron is a genuine surprise.</p>
+  </details>
+  <details>
+    <summary>Photo → 3D</summary>
+    <p>Snap Photo reads the picture in your browser: it separates the object from the background, measures the outline (width ÷ height, how much of its box it fills, whether it narrows towards the top, how symmetric it is) and picks the closest solid. The photo is then cut into the faces of that net, so pulling the slider folds your own picture up.</p>
+    <p>Busy backgrounds confuse any outline, so a plain wall or a sheet of paper behind the object gives the best guess. Photo pixels never leave the device; only the shape and its colour palette travel in a share link.</p>
+  </details>
+  <details>
+    <summary>Print, cut, glue</summary>
+    <p>Every shape has a printable net with solid cut lines, dashed fold lines and numbered glue tabs, drawn on one page. Card stock (160–220 gsm) keeps the hinges crisp; score the dashed lines with a blunt ruler before folding.</p>
+    <p><a href="print.html">Open the printable net</a> for the shape on screen.</p>
+  </details>
+  <details>
+    <summary>Questions</summary>
+    <p><b>What is a net?</b> A flat arrangement of faces that folds up into a solid. A cube's net is six squares joined edge to edge.</p>
+    <p><b>Why is my shape not closing?</b> If you built it in Make Shape, check the height and size — very flat pyramids look almost like their nets. Press the slider to 100% to jump to the closed solid.</p>
+    <p><b>Can I use the nets in a worksheet?</b> Yes — print them or use them in your own teaching material; please keep the small Fold3D credit line on the sheet.</p>
+  </details>
+</section>
+
+<div class="ad-wrap">
+  <div class="ad-label">Advertisement</div>
+  <div class="ad-slot">
+    <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-8530756154544319" data-ad-slot="7372049826" data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </div>
+</div>
 
 <footer class="site-footer">
   <div class="footer-inner">
     <div>
-      <a class="brand" href="./" style="margin-bottom:8px">
+      <a class="brand" href="./" style="margin-bottom:6px">
         <span class="brand-mark" aria-hidden="true">◈</span>
         <span class="brand-text"><b>Fold3D</b><span>3d.wishwifi.com</span></span>
       </a>
-      <p style="font-size:.86rem;max-width:34ch">A small, free geometry lab for curious kids, patient parents and busy teachers.</p>
+      <p style="font-size:.84rem;max-width:34ch">A small, free geometry lab: pull a net into a solid, or fold up a photo you just took.</p>
     </div>
     <div>
       <h4>More from Wish WiFi</h4>
@@ -343,19 +143,117 @@
     </div>
     <div>
       <h4>This site</h4>
-      <a href="#lab">3D lab</a>
-      <a href="#studio">Shape Studio</a>
       <a href="print.html">Printable nets</a>
       <a href="privacy.html">Privacy &amp; cookies</a>
+      <a href="#lab">Back to the lab</a>
     </div>
   </div>
-  <p class="footer-note wrap">© 2026 Wish WiFi · Fold3D runs entirely in your browser; your shapes stay on your device unless you share a link.</p>
+  <p class="footer-note">© 2026 Wish WiFi · Fold3D runs entirely in your browser; your shapes and photos stay on your device unless you share a link.</p>
 </footer>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="assets/three.min.js?v=20261215a"></script>
-<script src="assets/core.js?v=20261215a"></script>
-<script src="assets/app.js?v=20261215a"></script>
+<input type="file" id="photoInput" accept="image/*" capture="environment" class="sr-only" tabindex="-1" aria-hidden="true">
+<input type="file" id="fileInput" accept="image/*" class="sr-only" tabindex="-1" aria-hidden="true">
+
+<div class="modal" id="photoSheet" role="dialog" aria-modal="true" aria-labelledby="photoTitle" aria-hidden="true" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="photoTitle">Snap a photo</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <p class="modal-lead">Point at an object. The guess and the fold happen in this browser — nothing is uploaded.</p>
+    <div class="modal-actions">
+      <button type="button" class="act act-main" id="cameraBtn" data-autofocus><span class="ico" aria-hidden="true">📷</span>Camera</button>
+      <button type="button" class="act" id="webcamBtn"><span class="ico" aria-hidden="true">🎥</span>Webcam</button>
+      <button type="button" class="act" id="fileBtn"><span class="ico" aria-hidden="true">🖼</span>File</button>
+    </div>
+    <div id="webcamBox" hidden>
+      <video id="webcamVideo" playsinline muted></video>
+      <button type="button" class="act act-main" id="webcamShot"><span class="ico" aria-hidden="true">◉</span>Capture</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="shapeSheet" role="dialog" aria-modal="true" aria-labelledby="shapeTitle" aria-hidden="true" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="shapeTitle">Make a shape</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <form id="studioForm">
+      <div class="field">
+        <label for="stSides">Sides <output>6</output></label>
+        <input type="range" id="stSides" min="3" max="12" step="1" value="6">
+      </div>
+      <div class="seg" role="group" aria-label="Shape family">
+        <button type="button" data-kind="prism" aria-pressed="true">Prism</button>
+        <button type="button" data-kind="pyramid" aria-pressed="false">Pyramid</button>
+      </div>
+      <div class="field">
+        <label for="stHeight">Height <output>1.50</output></label>
+        <input type="range" id="stHeight" min="0.3" max="4.5" step="0.05" value="1.5">
+      </div>
+      <div class="field">
+        <label for="stRadius">Size <output>1.20</output></label>
+        <input type="range" id="stRadius" min="0.45" max="3" step="0.05" value="1.2">
+      </div>
+      <div class="field">
+        <span class="field-label">Colour</span>
+        <div class="swatches" id="palette" role="group" aria-label="Face colours"></div>
+      </div>
+      <div class="field">
+        <span class="field-label">Sticker</span>
+        <div class="emoji-row" id="stickers" role="group" aria-label="Stickers"></div>
+      </div>
+      <div class="studio-summary" id="studioSummary"></div>
+      <div class="modal-actions">
+        <button type="submit" class="btn btn-primary" style="grid-column:span 2">Fold it</button>
+        <button type="button" class="btn btn-ghost" id="randomize">Surprise me</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="shareSheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle" aria-hidden="true" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="shareTitle">Share</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <p class="modal-lead">The link carries the shape and its colours. A photo stays on your device — save a PNG to send the fold itself.</p>
+    <div class="share-row">
+      <label class="sr-only" for="shareUrl">Share link</label>
+      <input id="shareUrl" type="text" readonly value="https://3d.wishwifi.com/">
+      <button type="button" class="btn btn-primary" id="copyBtn">Copy</button>
+    </div>
+    <div class="share-btns">
+      <button type="button" class="btn" id="nativeShare">Share…</button>
+      <a class="btn sb-x" id="xShare" href="https://twitter.com/intent/tweet" target="_blank" rel="noopener">𝕏 Post</a>
+      <a class="btn sb-wa" id="waShare" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a>
+      <button type="button" class="btn sb-kk" id="kkShare">KakaoTalk</button>
+      <button type="button" class="btn" id="pngBtnShare">Save PNG</button>
+      <a class="btn btn-ghost" id="printLink2" href="print.html">Print Net</a>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle" aria-hidden="true" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="helpTitle">How it works</h2><button type="button" class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <ol class="tips">
+      <li><b>Pull to Fold</b> — drag the slider; the flat net closes into a solid.</li>
+      <li><b>Snap Photo</b> — photograph an object and fold that.</li>
+      <li><b>Make Shape</b> — 3 to 12 sides, prism or pyramid, any colour.</li>
+      <li><b>Print Net</b> — cut it out, fold the paper, glue the tabs.</li>
+    </ol>
+    <div class="numbers">
+      <div class="row"><span>Surface area</span><b id="iArea">—</b></div>
+      <div class="row"><span>Volume</span><b id="iVolume">—</b></div>
+      <div class="row"><span>Base perimeter</span><b id="iPerim">—</b></div>
+      <div class="row"><span>Hinge turned</span><b id="foldAngle">0°</b></div>
+    </div>
+    <p class="modal-lead"><a href="https://www.wishwifi.com/" target="_blank" rel="noopener">Wish WiFi</a> · <a href="privacy.html">Privacy</a> · <a href="print.html">Printable nets</a></p>
+  </div>
+</div>
+
+<script src="assets/three.min.js?v=20261215b"></script>
+<script src="assets/core.js?v=20261215b"></script>
+<script src="assets/app.js?v=20261215b"></script>
 </body>
 </html>

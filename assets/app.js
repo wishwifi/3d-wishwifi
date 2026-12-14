@@ -1,21 +1,24 @@
-/* Fold3D app — Three.js viewer, pull-string control, studio, sharing.
-   Geometry, nets and the share codec live in assets/core.js (window.Fold3D). */
+/* Fold3D app — three.js viewer, pull slider, photo→solid, studio, sharing.
+   Geometry, photo analysis, nets and the share codec live in assets/core.js
+   (window.Fold3D). Everything runs on the device: no uploads, no paid API. */
 (function () {
   'use strict';
   var F = window.Fold3D;
   var $ = function (id) { return document.getElementById(id); };
-  var qs = function (s, r) { return (r || document).querySelector(s); };
+  var SHEETS = ['shapeSheet', 'shareSheet', 'photoSheet', 'helpSheet'];
 
   var state = {
     spec: F.specFromPreset('cube'),
     t: 0,
     playing: false,
     dir: 1,
-    speed: 0.55,
+    speed: 0.65,
     mode: 'color',
     paintColor: F.PALETTE[0],
     paintSticker: null,
-    selectedFace: 0
+    selectedFace: 0,
+    autoDemo: false,
+    photo: null            /* { canvas, analysis } while a photo is loaded */
   };
 
   /* ---------------------------------------------------------------- toast */
@@ -28,12 +31,48 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
   }
 
+  /* --------------------------------------------------------------- sheets */
+  function openSheet(id) {
+    var el = $(id);
+    if (!el) return;
+    closeSheets();
+    el.hidden = false;
+    el.setAttribute('aria-hidden', 'false');
+    if (document.body && document.body.classList) document.body.classList.add('sheet-open');
+    var focusable = el.querySelector('[data-autofocus]') || el.querySelector('button');
+    if (focusable && focusable.focus) { try { focusable.focus(); } catch (e) { } }
+  }
+
+  function closeSheets() {
+    SHEETS.forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.hidden = true;
+      el.setAttribute('aria-hidden', 'true');
+    });
+    if (document.body && document.body.classList) document.body.classList.remove('sheet-open');
+    stopWebcam();
+  }
+
+  function bindSheets() {
+    document.addEventListener('click', function (ev) {
+      var t = ev.target;
+      if (!t) return;
+      if (t.closest && t.closest('[data-close]')) { closeSheets(); return; }
+      if (t.classList && t.classList.contains('modal-backdrop')) closeSheets();
+    });
+    document.addEventListener('keydown', function (ev) {
+      if (ev && ev.key === 'Escape') closeSheets();
+    });
+  }
+
   /* ------------------------------------------------------------- three.js */
   var canvas = $('view');
   var stage = $('stage');
   var hasWebGL = true;
   var renderer, scene, camera, orbit, modelGroup, raycaster, pointerNDC;
   var faceViews = [];
+  var faceTextures = [];
   var modelData = null;
   var framing = { scale: 1, cFlat: [0, 0, 0], cSolid: [0, 0, 0] };
 
@@ -67,12 +106,12 @@
   }
 
   function showFallback() {
+    if (!stage || stage.querySelector('.fallback')) return;
     var box = document.createElement('div');
     box.className = 'fallback';
     box.innerHTML = '<p><b>This browser could not start WebGL.</b></p>' +
-      '<p>You can still explore every shape, print the nets and share links — try a recent Chrome, Safari, Edge or Firefox with hardware acceleration on.</p>';
-    box.style.cssText = 'position:absolute;inset:0;display:grid;place-content:center;gap:6px;padding:24px;text-align:center;background:#fff;color:#475569';
-    if (stage) stage.appendChild(box);
+      '<p>Every shape, the nets and the share links still work — try a recent Chrome, Safari, Edge or Firefox with hardware acceleration on.</p>';
+    stage.appendChild(box);
   }
 
   function resize() {
@@ -87,7 +126,7 @@
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage || document.body);
   window.addEventListener('resize', resize);
 
-  /* ------------------------------------------------------- face meshes */
+  /* ------------------------------------------------------- face materials */
   var stickerCache = {};
 
   function stickerTexture(emoji, color) {
@@ -119,6 +158,64 @@
       fv.lines.material.dispose();
     });
     faceViews = [];
+    faceTextures.forEach(function (t) { if (t && t.dispose) t.dispose(); });
+    faceTextures = [];
+  }
+
+  /* the net's own bounding box, so a face knows which slice of the photo is its */
+  function netBox(model) {
+    var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    model.faces.forEach(function (f) {
+      f.poly.forEach(function (p) {
+        if (p[0] < minX) minX = p[0];
+        if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1];
+        if (p[1] > maxY) maxY = p[1];
+      });
+    });
+    return { minX: minX, minY: minY, w: Math.max(maxX - minX, 1e-6), h: Math.max(maxY - minY, 1e-6) };
+  }
+
+  /* one CanvasTexture per face: the slice of the photo that sits on that face
+     when the net lies flat, so the photo folds up with the paper */
+  function buildFaceTextures(model) {
+    if (!state.photo || !state.photo.canvas) return;
+    var src = state.photo.canvas;
+    var box = netBox(model);
+    faceTextures = model.faces.map(function (face) {
+      var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+      face.poly.forEach(function (p) {
+        if (p[0] < minX) minX = p[0];
+        if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minY) minY = p[1];
+        if (p[1] > maxY) maxY = p[1];
+      });
+      var nx0 = (minX - box.minX) / box.w, nx1 = (maxX - box.minX) / box.w;
+      var ny0 = (minY - box.minY) / box.h, ny1 = (maxY - box.minY) / box.h;
+      var sw = Math.max(2, (nx1 - nx0) * src.width);
+      var sh = Math.max(2, (ny1 - ny0) * src.height);
+      /* canvas row 0 = the face's +y side (textures flip Y), = the photo's top */
+      var sx = nx0 * src.width;
+      var sy = (1 - ny1) * src.height;
+      var aspect = (maxX - minX) / Math.max(1e-6, maxY - minY);
+      var long = 256;
+      var cw = aspect >= 1 ? long : Math.max(32, Math.round(long * aspect));
+      var ch = aspect >= 1 ? Math.max(32, Math.round(long / aspect)) : long;
+      var c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      var g = c.getContext('2d');
+      /* a 1px bleed keeps the seams between faces invisible */
+      var pad = 1;
+      try {
+        g.drawImage(src, sx - pad, sy - pad, sw + pad * 2, sh + pad * 2, -pad * cw / sw, -pad * ch / sh, cw + pad * 2 * cw / sw, ch + pad * 2 * ch / sh);
+      } catch (e) {
+        try { g.drawImage(src, 0, 0, cw, ch); } catch (e2) { }
+      }
+      var tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      return tex;
+    });
   }
 
   function buildFaceViews() {
@@ -128,6 +225,7 @@
       updateInfo();
       syncShapeChips();
       updateShare();
+      updatePhotoBadge();
       return;
     }
     disposeFaceViews();
@@ -171,12 +269,14 @@
       faceViews.push({ face: face, mesh: mesh, lines: lines });
     });
 
+    buildFaceTextures(modelData);
     applyMaterials();
     computeFraming();
     updateGeometry();
     updateInfo();
     syncShapeChips();
     updateShare();
+    updatePhotoBadge();
   }
 
   function computeFraming() {
@@ -202,7 +302,15 @@
 
   function updateGeometry() {
     if (!modelData) return;
-    if (!modelGroup) { var row0 = $('foldAngle'); if (row0 && modelData) { var mx = 0; modelData.faces.forEach(function (f) { if (f.chain.length) mx = Math.max(mx, Math.abs(f.chain[f.chain.length - 1].ang)); }); row0.textContent = (mx * state.t * 180 / Math.PI).toFixed(0) + '\u00B0'; } return; }
+    if (!modelGroup) {
+      var row0 = $('foldAngle');
+      if (row0) {
+        var mx0 = 0;
+        modelData.faces.forEach(function (f) { if (f.chain.length) mx0 = Math.max(mx0, Math.abs(f.chain[f.chain.length - 1].ang)); });
+        row0.textContent = (mx0 * state.t * 180 / Math.PI).toFixed(0) + '\u00B0';
+      }
+      return;
+    }
     var posed = F.pose(modelData, state.t);
     posed.forEach(function (fp, i) {
       var fv = faceViews[i];
@@ -234,7 +342,7 @@
   }
 
   function applyMaterials() {
-    faceViews.forEach(function (fv) {
+    faceViews.forEach(function (fv, i) {
       var m = fv.mesh.material, face = fv.face;
       if (state.mode === 'xray') {
         m.color = new THREE.Color(face.color);
@@ -246,6 +354,12 @@
         m.transparent = false; m.opacity = 1; m.depthWrite = true;
         m.map = null; m.needsUpdate = true;
         fv.lines.material.opacity = 0.5;
+      } else if (state.photo && faceTextures[i]) {
+        m.color = new THREE.Color(0xffffff);
+        m.transparent = false; m.opacity = 1; m.depthWrite = true;
+        m.roughness = 0.72;
+        m.map = faceTextures[i]; m.needsUpdate = true;
+        fv.lines.material.opacity = 0.25;
       } else {
         m.color = new THREE.Color(face.color);
         m.transparent = false; m.opacity = 1; m.depthWrite = true;
@@ -260,11 +374,9 @@
   }
 
   /* --------------------------------------------------------------- render */
-  var needsRender = true;
   function render() {
     if (!renderer || !scene || !camera) return;
     renderer.render(scene, camera);
-    needsRender = false;
   }
 
   var lastTs = 0;
@@ -273,9 +385,11 @@
     lastTs = ts;
     if (state.playing) {
       state.t += state.dir * dt * state.speed;
-      if (state.autoDemo && state.t >= 1) {
-        state.t = 1; state.autoDemo = false; stopPlay();
-      } else if (state.t >= 1) { state.t = 1; state.dir = -1; }
+      if (state.t >= 1) {
+        state.t = 1;
+        if (state.autoDemo) { state.autoDemo = false; stopPlay(); }
+        else state.dir = -1;
+      }
       if (state.t <= 0) { state.t = 0; state.dir = 1; }
       setFold(state.t, true);
     }
@@ -292,11 +406,13 @@
     if (cord) {
       cord.setAttribute('aria-valuenow', Math.round(t * 100));
       var horizontal = cord.clientWidth > cord.clientHeight;
-      if (knot) knot.style[horizontal ? 'left' : 'top'] = (t * 100) + '%';
-      if (knot) knot.style[horizontal ? 'top' : 'left'] = '50%';
+      if (knot) {
+        knot.style[horizontal ? 'left' : 'top'] = (t * 100) + '%';
+        knot.style[horizontal ? 'top' : 'left'] = '50%';
+      }
       if (fill) {
-        if (horizontal) { fill.style.width = (t * 100) + '%'; fill.style.height = '4px'; }
-        else { fill.style.height = (t * 100) + '%'; fill.style.width = '4px'; }
+        if (horizontal) { fill.style.width = (t * 100) + '%'; fill.style.height = '100%'; }
+        else { fill.style.height = (t * 100) + '%'; fill.style.width = '100%'; }
       }
     }
     var row = $('foldAngle');
@@ -321,19 +437,19 @@
     }
     cord.addEventListener('pointerdown', function (ev) {
       dragging = true;
-      cord.setPointerCapture(ev.pointerId);
+      if (cord.setPointerCapture) cord.setPointerCapture(ev.pointerId);
       stopPlay();
       setFold(posToT(ev));
-      ev.preventDefault();
+      if (ev.preventDefault) ev.preventDefault();
     });
     cord.addEventListener('pointermove', function (ev) {
       if (!dragging) return;
       setFold(posToT(ev));
-      ev.preventDefault();
+      if (ev.preventDefault) ev.preventDefault();
     });
     cord.addEventListener('pointerup', function (ev) {
       dragging = false;
-      try { cord.releasePointerCapture(ev.pointerId); } catch (e) { }
+      try { if (cord.releasePointerCapture) cord.releasePointerCapture(ev.pointerId); } catch (e) { }
     });
     cord.addEventListener('pointercancel', function () { dragging = false; });
     cord.addEventListener('keydown', function (ev) {
@@ -352,7 +468,7 @@
     canvas.addEventListener('pointerdown', function (ev) {
       dragging = true; moved = 0;
       last.x = ev.clientX; last.y = ev.clientY;
-      canvas.setPointerCapture(ev.pointerId);
+      if (canvas.setPointerCapture) canvas.setPointerCapture(ev.pointerId);
     });
     canvas.addEventListener('pointermove', function (ev) {
       if (!dragging) return;
@@ -366,7 +482,7 @@
     });
     canvas.addEventListener('pointerup', function (ev) {
       dragging = false;
-      try { canvas.releasePointerCapture(ev.pointerId); } catch (e) { }
+      try { if (canvas.releasePointerCapture) canvas.releasePointerCapture(ev.pointerId); } catch (e) { }
       if (moved < 8 && hasWebGL) pickFace(ev);
     });
     canvas.addEventListener('wheel', function (ev) {
@@ -382,16 +498,14 @@
   }
 
   function pickFace(ev) {
-    if (!raycaster) return;
+    if (!raycaster || state.photo) return;      /* painting the photo made no sense */
     var r = canvas.getBoundingClientRect();
     pointerNDC.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
     pointerNDC.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
     raycaster.setFromCamera(pointerNDC, camera);
-    var meshes = faceViews.map(function (fv) { return fv.mesh; });
-    var hits = raycaster.intersectObjects(meshes, false);
+    var hits = raycaster.intersectObjects(faceViews.map(function (fv) { return fv.mesh; }), false);
     if (!hits.length) return;
-    var idx = hits[0].object.userData.faceIndex;
-    paintFace(idx);
+    paintFace(hits[0].object.userData.faceIndex);
   }
 
   function paintFace(idx) {
@@ -411,7 +525,7 @@
     toast('Painted face ' + (idx + 1));
   }
 
-  /* ------------------------------------------------------------- info card */
+  /* ------------------------------------------------------------- info line */
   function fmt(v, d) {
     if (!isFinite(v)) return '—';
     var s = v.toFixed(d == null ? 2 : d);
@@ -426,16 +540,10 @@
     set('iFaces', m.faces);
     set('iEdges', m.edges);
     set('iVertices', m.vertices);
-    set('iEuler', m.vertices + ' − ' + m.edges + ' + ' + m.faces + ' = ' + m.euler);
+    set('iEuler', m.vertices + ' \u2212 ' + m.edges + ' + ' + m.faces + ' = ' + m.euler);
     set('iArea', fmt(m.area, 2));
-    set('iAreaStat', fmt(m.area, 1));
     set('iVolume', fmt(m.volume, 2));
     set('iPerim', fmt(getBasePerimeter(), 2));
-    var units = 'u';
-    set('iAreaUnit', 'square ' + units);
-    set('iVolUnit', 'cubic ' + units);
-    var b = $('iBadge');
-    if (b) b.textContent = state.spec.kind === 'prism' ? 'Prism' : (state.spec.kind === 'pyramid' ? 'Pyramid' : 'Octahedron');
   }
 
   function getBasePerimeter() {
@@ -455,9 +563,9 @@
       b.className = 'chip';
       b.setAttribute('aria-pressed', 'false');
       b.dataset.id = p.id;
-      b.innerHTML = '<span class="e">' + p.emoji + '</span>' + p.name;
+      b.innerHTML = '<span class="e">' + p.emoji + '</span>' + shortName(p);
       b.addEventListener('click', function () {
-        state.spec = F.specFromPreset(p.id);
+        state.spec = withPhoto(p);
         state.t = 0;
         stopPlay();
         buildFaceViews();
@@ -468,14 +576,29 @@
     });
   }
 
+  function shortName(p) {
+    return p.name.replace('Triangular', 'Tri').replace('Pentagonal', 'Penta').replace('Hexagonal', 'Hexa').replace('Square ', '');
+  }
+
+  /* a chip keeps the photo (and its palette) if one is loaded */
+  function withPhoto(specLike) {
+    var spec = F.normalize(specLike);
+    if (!state.photo) return spec;
+    var pal = (state.photo.analysis && state.photo.analysis.colors) || F.PALETTE;
+    var cnt = F.counts(spec).F, colors = [];
+    for (var i = 0; i < cnt; i++) colors.push(pal[i % pal.length]);
+    return F.normalize({
+      id: spec.id, name: spec.name, kind: spec.kind, n: spec.n,
+      radius: spec.radius, height: spec.height, colors: colors, photo: true
+    });
+  }
+
   function syncShapeChips() {
     var host = $('shapeChips');
     if (!host) return;
     Array.prototype.forEach.call(host.children, function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.id === state.spec.id));
     });
-    var spine = $('specName');
-    if (spine) spine.textContent = state.spec.name;
   }
 
   /* -------------------------------------------------------------- studio */
@@ -484,7 +607,7 @@
   function bindStudio() {
     var sides = $('stSides'), height = $('stHeight'), radius = $('stRadius');
     if (!sides) return;
-    var out = function (el, v) { var o = el.parentNode.querySelector('output'); if (o) o.textContent = v; };
+    var out = function (el, v) { var o = el.parentNode && el.parentNode.querySelector('output'); if (o) o.textContent = v; };
 
     function syncStudioLabels() {
       out(sides, sides.value);
@@ -520,7 +643,7 @@
           Array.prototype.forEach.call(paletteHost.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
           var eh = $('stickers');
           if (eh) Array.prototype.forEach.call(eh.children, function (x) { x.setAttribute('aria-pressed', 'false'); });
-          toast('Tap any face to paint it');
+          toast('Tap a face to paint it');
         });
         paletteHost.appendChild(b);
       });
@@ -548,7 +671,7 @@
     if (form) {
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
-        applyStudio(true);
+        applyStudio(false);
       });
     }
     var rnd = $('randomize');
@@ -560,7 +683,7 @@
         studio.kind = Math.random() < 0.5 ? 'prism' : 'pyramid';
         Array.prototype.forEach.call(kindBtns, function (x) { x.setAttribute('aria-pressed', String(x.dataset.kind === studio.kind)); });
         syncStudioLabels();
-        applyStudio(true);
+        applyStudio(false);
       });
     }
     updateStudioSummary();
@@ -576,13 +699,14 @@
   }
 
   function applyStudio(scroll) {
-    var spec = studioSpec();
-    state.spec = spec;
-    state.t = 0;
     stopPlay();
+    var s = studioSpec();
+    state.spec = withPhoto({ id: 'custom', kind: s.kind, n: s.n, radius: s.radius, height: s.height });
+    state.t = 0;
     buildFaceViews();
     setFold(0, true);
     updateStudioSummary();
+    closeSheets();
     if (scroll) {
       var lab = $('lab');
       if (lab && lab.scrollIntoView) lab.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -596,18 +720,8 @@
     var c = F.counts(spec);
     host.innerHTML =
       '<div class="name">' + spec.name + '</div>' +
-      '<div class="stat-grid">' +
-      '<div class="stat"><b>' + c.F + '</b><span>Faces</span></div>' +
-      '<div class="stat"><b>' + c.E + '</b><span>Edges</span></div>' +
-      '<div class="stat"><b>' + c.V + '</b><span>Vertices</span></div>' +
-      '<div class="stat"><b>' + (c.V - c.E + c.F) + '</b><span>V−E+F</span></div>' +
-      '</div>' +
-      '<p class="hint">' + (spec.kind === 'prism'
-        ? 'A prism folds straight up: every side wall turns 90°.'
-        : 'A pyramid leans in: the taller it is, the less each face turns past vertical.') + '</p>' +
-      '<button type="button" class="btn btn-primary btn-sm" id="studioBuild">Build this solid →</button>';
-    var go = $('studioBuild');
-    if (go) go.addEventListener('click', function () { applyStudio(true); });
+      '<div class="mini-stats"><span><b>' + c.F + '</b> faces</span><span><b>' + c.E + '</b> edges</span>' +
+      '<span><b>' + c.V + '</b> vertices</span></div>';
   }
 
   /* --------------------------------------------------------------- share */
@@ -617,13 +731,15 @@
     var url = F.shareUrl(state.spec, base);
     if (input) input.value = url;
     try { history.replaceState(null, '', '?s=' + F.encode(state.spec)); } catch (e) { }
-    var x = $('xShare'), wa = $('waShare'), pl = $('printLink');
+    var x = $('xShare'), wa = $('waShare');
     var text = 'I made a ' + state.spec.name + ' that folds up from a flat net — pull the string!';
     if (x) x.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url);
     if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + url);
-    if (pl) pl.href = 'print.html?s=' + F.encode(state.spec);
+    var enc = F.encode(state.spec);
+    var pl = $('printLink');
+    if (pl) pl.href = 'print.html?s=' + enc;
     var pl2 = $('printLink2');
-    if (pl2) pl2.href = 'print.html?s=' + F.encode(state.spec);
+    if (pl2) pl2.href = 'print.html?s=' + enc;
     var native = $('nativeShare');
     if (native) native.style.display = (navigator.share ? '' : 'none');
   }
@@ -634,7 +750,7 @@
       var input = $('shareUrl');
       var val = input ? input.value : location.href;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(val).then(function () { toast('Link copied — send it to a friend'); },
+        navigator.clipboard.writeText(val).then(function () { toast('Link copied'); },
           function () { fallbackCopy(val); });
       } else fallbackCopy(val);
     });
@@ -644,10 +760,10 @@
       navigator.share({ title: 'Fold3D — ' + state.spec.name, text: 'Pull the string and watch the net fold into a solid.', url: location.href })
         .catch(function () { });
     });
-    var png = $('pngBtn');
-    if (png) png.addEventListener('click', savePNG);
-    /* KakaoTalk has no public share URL without an app key: use the phone's own
-       share sheet (it lists KakaoTalk) and fall back to copying the link. */
+    ['pngBtn', 'pngBtnShare'].forEach(function (id) {
+      var png = $(id);
+      if (png) png.addEventListener('click', savePNG);
+    });
     var kk = $('kkShare');
     if (kk) kk.addEventListener('click', function () {
       var url = $('shareUrl') ? $('shareUrl').value : location.href;
@@ -655,10 +771,9 @@
         navigator.share({ title: 'Fold3D — ' + state.spec.name, text: 'Pull the string and watch the net fold into a solid.', url: url })
           .catch(function () { });
       } else if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).then(function () { toast('Link copied — paste it into KakaoTalk'); });
+        navigator.clipboard.writeText(url).then(function () { toast('Link copied'); });
       } else {
         fallbackCopy(url);
-        toast('Link copied — paste it into KakaoTalk');
       }
     });
   }
@@ -691,42 +806,220 @@
     a.download = 'fold3d-' + state.spec.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.png';
     a.href = out.toDataURL('image/png');
     a.click();
-    toast('Saved a snapshot of your solid');
+    toast('Saved a snapshot');
+  }
+
+  /* ----------------------------------------------------------------- photo */
+  function requestPhoto() {
+    var input = $('photoInput');
+    if (input && input.click) { input.click(); return; }
+    openSheet('photoSheet');
+  }
+
+  function loadPhotoFile(file) {
+    if (!file) return;
+    var api = (typeof URL !== 'undefined' && URL) ? URL : (window.URL || null);
+    var url = null;
+    try { if (api && api.createObjectURL) url = api.createObjectURL(file); } catch (e) { url = null; }
+    var img = document.createElement('img');
+    img.onload = function () {
+      try { ingestImage(img); } finally { if (url && api.revokeObjectURL) api.revokeObjectURL(url); }
+    };
+    img.onerror = function () { toast('That photo could not be read'); };
+    if (url) { img.src = url; return; }
+    if (typeof FileReader !== 'undefined') {
+      var fr = new FileReader();
+      fr.onload = function () { img.src = fr.result; };
+      fr.onerror = function () { toast('That photo could not be read'); };
+      fr.readAsDataURL(file);
+      return;
+    }
+    toast('This browser cannot read that photo');
+  }
+
+  /* shrink the photo onto a canvas, read its pixels, guess the solid */
+  function ingestImage(img) {
+    var W = img.naturalWidth || img.width || 0, H = img.naturalHeight || img.height || 0;
+    if (!W || !H) { toast('That photo could not be read'); return; }
+    var MAX = 640;
+    var s = Math.min(1, MAX / Math.max(W, H));
+    var cw = Math.max(8, Math.round(W * s)), ch = Math.max(8, Math.round(H * s));
+    var c = document.createElement('canvas');
+    c.width = cw; c.height = ch;
+    var g = c.getContext('2d');
+    if (!g) { toast('This browser cannot read that photo'); return; }
+    try { g.drawImage(img, 0, 0, cw, ch); } catch (e) { toast('That photo could not be read'); return; }
+    var res = null;
+    try {
+      var data = g.getImageData(0, 0, cw, ch);
+      if (data && data.data) res = F.analyzePhoto({ data: data.data, width: cw, height: ch });
+    } catch (e) { res = null; }          /* tainted canvas, or no pixel access */
+    applyPhoto(c, res);
+  }
+
+  function applyPhoto(photoCanvas, analysis) {
+    state.photo = { canvas: photoCanvas, analysis: analysis || null };
+    stopPlay();
+    if (analysis) {
+      state.spec = F.specFromPhoto(analysis);
+      toast('Photo → ' + state.spec.name);
+    } else {
+      state.spec = F.normalize({ id: 'photo', kind: 'prism', n: 4, radius: 1, height: 1.41, colors: F.PALETTE.slice(0, 6), photo: true });
+      toast('Folding your photo');
+    }
+    state.t = 0;
+    buildFaceViews();
+    setFold(0, true);
+    playOnce();
+  }
+
+  function clearPhoto() {
+    state.photo = null;
+    var id = (state.spec.id && state.spec.id !== 'photo' && F.presetById(state.spec.id)) ? state.spec.id : 'cube';
+    state.spec = F.specFromPreset(id);
+    buildFaceViews();
+    setFold(state.t, true);
+    toast('Photo removed');
+  }
+
+  function updatePhotoBadge() {
+    var badge = $('photoBadge');
+    if (!badge) return;
+    var on = !!state.photo;
+    badge.hidden = !on;
+    if (!on) return;
+    var label = $('photoName');
+    if (label) label.textContent = state.spec.name;
+  }
+
+  /* live camera for desktops (phones use the camera input directly) */
+  var webcamStream = null;
+  function startWebcam() {
+    var box = $('webcamBox'), video = $('webcamVideo');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('No camera here — choose a file instead');
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then(function (stream) {
+        webcamStream = stream;
+        if (video) {
+          video.srcObject = stream;
+          if (video.play) { try { video.play(); } catch (e) { } }
+        }
+        if (box) box.hidden = false;
+      })
+      .catch(function () { toast('Camera blocked — choose a file instead'); });
+  }
+
+  function stopWebcam() {
+    if (webcamStream && webcamStream.getTracks) {
+      webcamStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) { } });
+    }
+    webcamStream = null;
+    var box = $('webcamBox');
+    if (box) box.hidden = true;
+  }
+
+  function shootWebcam() {
+    var video = $('webcamVideo');
+    if (!video || !video.videoWidth) { toast('The camera is still warming up'); return; }
+    var c = document.createElement('canvas');
+    c.width = video.videoWidth; c.height = video.videoHeight;
+    var g = c.getContext('2d');
+    g.drawImage(video, 0, 0, c.width, c.height);
+    var img = document.createElement('img');
+    img.onload = function () { closeSheets(); ingestImage(img); };
+    img.src = c.toDataURL('image/png');
+  }
+
+  function bindPhoto() {
+    var snap = $('snapBtn');
+    if (snap) snap.addEventListener('click', requestPhoto);
+    var cover = $('snapMore');
+    if (cover) cover.addEventListener('click', function () { openSheet('photoSheet'); });
+    var cam = $('cameraBtn');
+    if (cam) cam.addEventListener('click', function () {
+      var input = $('photoInput');
+      if (input && input.click) input.click(); else toast('No camera here');
+    });
+    var webcamBtn = $('webcamBtn');
+    if (webcamBtn) webcamBtn.addEventListener('click', startWebcam);
+    var shot = $('webcamShot');
+    if (shot) shot.addEventListener('click', shootWebcam);
+    var fileBtn = $('fileBtn');
+    if (fileBtn) fileBtn.addEventListener('click', function () {
+      var input = $('fileInput');
+      if (input && input.click) input.click();
+    });
+    ['photoInput', 'fileInput'].forEach(function (id) {
+      var input = $(id);
+      if (!input) return;
+      input.addEventListener('change', function (ev) {
+        var t = (ev && ev.target) || input;
+        var file = t.files && t.files[0];
+        if (!file) return;
+        closeSheets();
+        loadPhotoFile(file);
+        try { input.value = ''; } catch (e) { }
+      });
+    });
+    var clear = $('photoClear');
+    if (clear) clear.addEventListener('click', clearPhoto);
   }
 
   /* ------------------------------------------------------------- play etc */
   function stopPlay() {
     state.playing = false;
+    state.autoDemo = false;
     var btn = $('playBtn');
-    if (btn) btn.innerHTML = '<span aria-hidden="true">▶</span> Play';
-    if (btn) btn.setAttribute('aria-pressed', 'false');
+    if (btn) {
+      btn.innerHTML = '<span aria-hidden="true">▶</span>';
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', 'Play the fold');
+    }
+  }
+
+  function playOnce() {
+    state.playing = true;
+    state.autoDemo = true;
+    state.dir = 1;
+    state.t = 0;
+    var btn = $('playBtn');
+    if (btn) {
+      btn.innerHTML = '<span aria-hidden="true">❚❚</span>';
+      btn.setAttribute('aria-pressed', 'true');
+      btn.setAttribute('aria-label', 'Pause');
+    }
+  }
+
+  var MODES = ['color', 'solid', 'xray'];
+  var MODE_ICON = { color: '🎨', solid: '⬜', xray: '◫' };
+
+  function syncModeBtn() {
+    var b = $('modeBtn');
+    if (!b) return;
+    b.dataset.mode = state.mode;
+    b.textContent = MODE_ICON[state.mode] || '🎨';
+    b.setAttribute('aria-label', 'Display: ' + state.mode);
+    b.setAttribute('title', 'Display: ' + state.mode);
   }
 
   function bindPlay() {
     var btn = $('playBtn');
     if (btn) btn.addEventListener('click', function () {
       state.playing = !state.playing;
-      btn.innerHTML = state.playing ? '<span aria-hidden="true">❚❚</span> Pause' : '<span aria-hidden="true">▶</span> Play';
+      state.autoDemo = false;
+      btn.innerHTML = state.playing ? '<span aria-hidden="true">❚❚</span>' : '<span aria-hidden="true">▶</span>';
       btn.setAttribute('aria-pressed', String(state.playing));
       if (state.playing && state.t >= 1) state.dir = -1;
       if (state.playing && state.t <= 0) state.dir = 1;
     });
-    var reset = $('resetBtn');
-    if (reset) reset.addEventListener('click', function () { stopPlay(); setFold(0); });
-    var flatten = $('flatBtn');
-    if (flatten) flatten.addEventListener('click', function () { stopPlay(); setFold(0); });
-    var close = $('closeBtn');
-    if (close) close.addEventListener('click', function () { stopPlay(); setFold(1); });
-    var speed = $('speed');
-    if (speed) speed.addEventListener('input', function () { state.speed = parseFloat(speed.value); });
-
-    var tabs = document.querySelectorAll('[data-mode]');
-    Array.prototype.forEach.call(tabs, function (b) {
-      b.addEventListener('click', function () {
-        state.mode = b.dataset.mode;
-        Array.prototype.forEach.call(tabs, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-        applyMaterials();
-      });
+    var mode = $('modeBtn');
+    if (mode) mode.addEventListener('click', function () {
+      state.mode = MODES[(MODES.indexOf(state.mode) + 1) % MODES.length];
+      syncModeBtn();
+      applyMaterials();
     });
     var resetView = $('resetView');
     if (resetView) resetView.addEventListener('click', function () {
@@ -737,13 +1030,23 @@
       camera.lookAt(0, 0.75, 0);
       render();
     });
-    var snap = $('snapBtn');
-    if (snap) snap.addEventListener('click', savePNG);
   }
 
   /* ----------------------------------------------------------------- boot */
+  function bindChrome() {
+    var help = $('helpBtn');
+    if (help) help.addEventListener('click', function () { openSheet('helpSheet'); });
+    var shape = $('shapeBtn');
+    if (shape) shape.addEventListener('click', function () { openSheet('shapeSheet'); });
+    var share = $('shareBtn');
+    if (share) share.addEventListener('click', function () { openSheet('shareSheet'); });
+  }
+
   function boot() {
     initThree();
+    bindSheets();
+    bindChrome();
+    bindPhoto();
     bindCord();
     bindOrbit();
     bindPlay();
@@ -753,21 +1056,16 @@
 
     var fromUrl = F.parseQuery(location.search);
     if (fromUrl) state.spec = fromUrl;
+    syncModeBtn();
     buildFaceViews();
     setFold(0, true);
     updateStudioSummary();
-    requestAnimationFrame(loop);
 
     /* entrance demo: fold the cube up once so the idea is obvious, then rest closed */
     setTimeout(function () {
-      if (state.t === 0 && !state.playing) {
-        state.playing = true;
-        state.autoDemo = true;
-        state.dir = 1;
-        var btn = $('playBtn');
-        if (btn) { btn.innerHTML = '<span aria-hidden="true">❚❚</span> Pause'; btn.setAttribute('aria-pressed', 'true'); }
-      }
-    }, 650);
+      if (state.t === 0 && !state.playing) playOnce();
+    }, 700);
+    requestAnimationFrame(loop);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

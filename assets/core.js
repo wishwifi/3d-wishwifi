@@ -124,7 +124,8 @@
     return {
       id: spec.id || 'custom',
       name: name, kind: kind, n: n, radius: radius, height: height,
-      colors: colors, stickers: stickers
+      colors: colors, stickers: stickers,
+      photo: !!spec.photo
     };
   }
 
@@ -141,6 +142,251 @@
     if (/^[0-9a-fA-F]{3}$/.test(v)) v = v[0] + v[0] + v[1] + v[1] + v[2] + v[2];
     if (!/^[0-9a-fA-F]{6}$/.test(v)) return PALETTE[0];
     return '#' + v.toLowerCase();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * photo → solid: pure pixel maths, no canvas and no DOM, so the harness
+   * and the browser run exactly the same guess.
+   *   input : { data: [r,g,b,a, ...], width, height }  (ImageData-like)
+   *   output: { shapeId, kind, n, radius, height, colors, features, ... }
+   * Everything stays on the device: nothing is uploaded and no AI service
+   * is called — a handful of silhouette measurements and a colour histogram.
+   * ------------------------------------------------------------------ */
+  var PHOTO_PROTOTYPES = [
+    /* a = width / height of the silhouette, fill = how much of its box the
+       object fills, top/bot = width of the top and bottom quarter against the
+       widest part, edge = how much internal detail the object has (a box shows
+       its own fold lines, a can is smooth). Together they separate boxes,
+       cans, tents and diamonds. */
+    { id: 'cube',          a: 1.00, fill: 0.92, top: 1.00, bot: 1.00, edge: 0.30 },
+    { id: 'triprism',      a: 1.30, fill: 0.80, top: 0.95, bot: 0.95, edge: 0.26 },
+    { id: 'pentaprism',    a: 0.80, fill: 0.88, top: 1.00, bot: 1.00, edge: 0.20 },
+    { id: 'hexprism',      a: 0.50, fill: 0.85, top: 0.85, bot: 0.90, edge: 0.16 },
+    /* a round object seen side-on: a circle in the frame — a can, a mug, a ball */
+    { id: 'hexprism',      a: 1.00, fill: 0.785, top: 0.62, bot: 0.62, edge: 0.12 },
+    { id: 'squarepyramid', a: 1.00, fill: 0.62, top: 0.30, bot: 1.00, edge: 0.24 },
+    { id: 'tetrahedron',   a: 0.95, fill: 0.50, top: 0.12, bot: 1.00, edge: 0.20 },
+    { id: 'hexpyramid',    a: 0.80, fill: 0.55, top: 0.25, bot: 1.00, edge: 0.18 },
+    { id: 'octahedron',    a: 1.00, fill: 0.50, top: 0.30, bot: 0.30, edge: 0.18 }
+  ];
+
+  function analyzePhoto(img) {
+    if (!img || !img.data) return null;
+    var w = img.width | 0, h = img.height | 0, data = img.data;
+    if (w < 8 || h < 8 || data.length < w * h * 4) return null;
+
+    /* 1. sample the photo onto a small grid (nearest neighbour, aspect kept) */
+    var N = 48, gh = N, gw = N, cells = gw * gh;
+    var R = new Array(cells), G = new Array(cells), B = new Array(cells), A = new Array(cells);
+    var x, y, i;
+    for (y = 0; y < gh; y++) {
+      var sy = Math.min(h - 1, Math.floor((y + 0.5) * h / gh));
+      for (x = 0; x < gw; x++) {
+        var sx = Math.min(w - 1, Math.floor((x + 0.5) * w / gw));
+        i = (sy * w + sx) * 4;
+        var k = y * gw + x;
+        R[k] = data[i]; G[k] = data[i + 1]; B[k] = data[i + 2]; A[k] = data.length > i + 3 ? data[i + 3] : 255;
+      }
+    }
+
+    /* 2. the photo's edge is taken as the background (a wall, a table, a page) */
+    var br = 0, bgc = 0, bb = 0, bn = 0;
+    for (y = 0; y < gh; y++) {
+      for (x = 0; x < gw; x++) {
+        if (x > 2 && y > 2 && x < gw - 3 && y < gh - 3) continue;
+        var kb = y * gw + x;
+        if (A[kb] < 32) continue;
+        br += R[kb]; bgc += G[kb]; bb += B[kb]; bn++;
+      }
+    }
+    if (!bn) { br = 255; bgc = 255; bb = 255; bn = 1; }
+    br /= bn; bgc /= bn; bb /= bn;
+
+    /* 3. foreground mask */
+    var mask = new Array(cells), fg = 0;
+    for (i = 0; i < cells; i++) {
+      var on = A[i] >= 32 && (Math.abs(R[i] - br) + Math.abs(G[i] - bgc) + Math.abs(B[i] - bb)) / 3 > 34;
+      mask[i] = on ? 1 : 0;
+      if (on) fg++;
+    }
+    var frac = fg / cells;
+    var segmented = frac >= 0.05 && frac <= 0.97;
+    var minX = gw, minY = gh, maxX = -1, maxY = -1;
+    if (!segmented) {
+      /* busy background: the whole frame is the object, so only its shape counts */
+      for (i = 0; i < cells; i++) mask[i] = 1;
+      fg = cells; frac = 1;
+      minX = 0; minY = 0; maxX = gw - 1; maxY = gh - 1;
+    } else {
+      for (y = 0; y < gh; y++) {
+        for (x = 0; x < gw; x++) {
+          if (!mask[y * gw + x]) continue;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    var bw = Math.max(1, maxX - minX + 1), bh = Math.max(1, maxY - minY + 1);
+
+    /* 4. silhouette measurements */
+    var aspect = (bw * w / gw) / (bh * h / gh);
+    var fill = clamp(fg / (bw * bh), 0, 1);
+    var rowW = [], row;
+    for (y = minY; y <= maxY; y++) {
+      var c = 0;
+      for (x = minX; x <= maxX; x++) if (mask[y * gw + x]) c++;
+      rowW.push(c);
+    }
+    function meanBand(from, to) {
+      var s = 0, n = 0;
+      for (var q = from; q < to; q++) { s += rowW[q]; n++; }
+      return n ? s / n : 0;
+    }
+    var band = Math.max(1, Math.round(bh * 0.25));
+    var peak = 1;
+    for (i = 0; i < rowW.length; i++) peak = Math.max(peak, rowW[i]);
+    var taperTop = clamp(meanBand(0, band) / peak, 0, 1.4);
+    var taperBot = clamp(meanBand(rowW.length - band, rowW.length) / peak, 0, 1.4);
+
+    var inter = 0, uni = 0;
+    for (y = minY; y <= maxY; y++) {
+      for (x = 0; x < bw; x++) {
+        var a1 = mask[y * gw + minX + x];
+        var a2 = mask[y * gw + minX + (bw - 1 - x)];
+        if (a1 && a2) inter++;
+        if (a1 || a2) uni++;
+      }
+    }
+    var symmetry = uni ? inter / uni : 1;
+
+    /* 5. how busy the object is inside its own outline (its fold lines, its print) */
+    var gray = new Array(cells), gsum = 0, gn = 0;
+    for (i = 0; i < cells; i++) gray[i] = 0.299 * R[i] + 0.587 * G[i] + 0.114 * B[i];
+    for (y = minY; y <= maxY; y++) {
+      for (x = minX; x <= maxX; x++) {
+        var kk = y * gw + x;
+        if (!mask[kk]) continue;
+        var gx = x + 1 < gw ? Math.abs(gray[kk + 1] - gray[kk]) : 0;
+        var gy = y + 1 < gh ? Math.abs(gray[kk + gw] - gray[kk]) : 0;
+        gsum += gx + gy; gn++;
+      }
+    }
+    var edges = clamp(gn ? gsum / (gn * 2 * 255) : 0, 0, 1);
+
+    /* 6. match to the closest solid */
+    var best = null, bestD = 1e9, scores = [];
+    for (i = 0; i < PHOTO_PROTOTYPES.length; i++) {
+      var pr = PHOTO_PROTOTYPES[i];
+      var d = 1.6 * Math.abs(Math.log(aspect / pr.a) / Math.LN2) +
+              1.2 * Math.abs(fill - pr.fill) +
+              1.4 * Math.abs(taperTop - pr.top) +
+              0.6 * Math.abs(taperBot - pr.bot) +
+              0.8 * Math.abs(edges - pr.edge) +
+              0.5 * (1 - symmetry);
+      scores.push({ id: pr.id, d: round(d, 4) });
+      if (d < bestD) { bestD = d; best = pr; }
+    }
+    scores.sort(function (p, q) { return p.d - q.d; });
+
+    var preset = presetById(best.id) || PRESETS[0];
+    var radius = 1;
+    var height;
+    if (preset.kind === 'prism') {
+      /* keep the width the photo suggests and turn the height into a prism */
+      var side = 2 * radius * Math.sin(PI / preset.n);
+      height = clamp(side / clamp(aspect, 0.15, 6), 0.3, 4.5);
+    } else if (preset.kind === 'pyramid') {
+      height = clamp(0.8 + (1 - clamp(taperTop, 0, 1)) * 2.4, 0.6, 4.5);
+    } else {
+      height = preset.height;
+    }
+
+    /* 7. colours: biggest colour buckets of the object itself */
+    var buckets = {}, order = [];
+    for (i = 0; i < cells; i++) {
+      if (!mask[i]) continue;
+      var key = (R[i] >> 3) + ',' + (G[i] >> 3) + ',' + (B[i] >> 3);
+      if (!buckets[key]) { buckets[key] = { n: 0, r: 0, g: 0, b: 0 }; order.push(key); }
+      var bk = buckets[key];
+      bk.n++; bk.r += R[i]; bk.g += G[i]; bk.b += B[i];
+    }
+    order.sort(function (p, q) { return buckets[q].n - buckets[p].n; });
+    var colors = [];
+    for (i = 0; i < order.length && colors.length < 6; i++) {
+      var kb2 = buckets[order[i]];
+      if (kb2.n < cells * 0.004) break;
+      var hex = hexOf(kb2.r / kb2.n, kb2.g / kb2.n, kb2.b / kb2.n);
+      var seen = false, j;
+      for (j = 0; j < colors.length; j++) if (hexDist(colors[j], hex) < 46) seen = true;
+      if (!seen) colors.push(hex);
+    }
+    /* too few colours in the object (a plain card, a white mug): keep the
+       palette in its own family instead of jumping to unrelated hues */
+    var factors = [1.22, 0.78, 1.42, 0.62, 1.6];
+    var real = Math.max(1, colors.length), pad = 0;
+    while (colors.length < 6) {
+      colors.push(shadeHex(colors[pad % real], factors[Math.floor(pad / real) % factors.length]));
+      pad++;
+    }
+
+    return {
+      shapeId: preset.id,
+      kind: preset.kind,
+      n: preset.n,
+      radius: radius,
+      height: round(height, 3),
+      colors: colors,
+      segmented: segmented,
+      confidence: segmented && bestD < 0.55 ? 'high' : (bestD < 1.0 ? 'medium' : 'low'),
+      features: {
+        aspect: round(aspect, 3), fill: round(fill, 3),
+        taperTop: round(taperTop, 3), taperBottom: round(taperBot, 3),
+        symmetry: round(symmetry, 3), edges: round(edges, 3), coverage: round(frac, 3)
+      },
+      match: round(bestD, 3),
+      alternatives: scores.slice(0, 3)
+    };
+  }
+
+  function hexOf(r, g, b) {
+    function h2(v) {
+      var s = Math.round(clamp(v, 0, 255)).toString(16);
+      return s.length < 2 ? '0' + s : s;
+    }
+    return '#' + h2(r) + h2(g) + h2(b);
+  }
+
+  function shadeHex(hex, f) {
+    var v = normalizeHex(hex).replace('#', '');
+    return hexOf(parseInt(v.slice(0, 2), 16) * f, parseInt(v.slice(2, 4), 16) * f, parseInt(v.slice(4, 6), 16) * f);
+  }
+
+  function hexDist(a, b) {
+    var A2 = normalizeHex(a).replace('#', ''), B2 = normalizeHex(b).replace('#', '');
+    var dr = parseInt(A2.slice(0, 2), 16) - parseInt(B2.slice(0, 2), 16);
+    var dg = parseInt(A2.slice(2, 4), 16) - parseInt(B2.slice(2, 4), 16);
+    var db = parseInt(A2.slice(4, 6), 16) - parseInt(B2.slice(4, 6), 16);
+    return Math.sqrt(dr * dr + dg * dg + db * db);
+  }
+
+  /* a spec built from an analysis result, ready for build() */
+  function specFromPhoto(analysis, overrides) {
+    var a = analysis || {};
+    var preset = presetById(a.shapeId) || PRESETS[0];
+    var named = !(overrides && (overrides.kind || overrides.n));
+    var spec = normalize({
+      id: 'photo',
+      name: named ? preset.name : null,
+      kind: overrides && overrides.kind ? overrides.kind : (a.kind || preset.kind),
+      n: overrides && overrides.n ? overrides.n : (a.n || preset.n),
+      radius: overrides && overrides.radius ? overrides.radius : (a.radius || 1),
+      height: overrides && overrides.height ? overrides.height : (a.height || preset.height),
+      colors: a.colors || null,
+      photo: true
+    });
+    return spec;
   }
 
   /* ------------------------------------------------------------------ *
@@ -482,6 +728,7 @@
     var st = {};
     Object.keys(s.stickers).forEach(function (i) { st[i] = s.stickers[i]; });
     if (Object.keys(st).length) payload.s = st;
+    if (s.photo) payload.p = 1;
     return b64encode(utf8Bytes(JSON.stringify(payload)));
   }
 
@@ -499,7 +746,8 @@
         colors: Array.isArray(p.c) ? p.c.map(function (x) { return '#' + String(x).replace('#', ''); }) : null,
         stickers: p.s || null,
         name: typeof p.t === 'string' ? p.t.slice(0, 40) : null,
-        id: 'shared'
+        id: 'shared',
+        photo: p.p === 1
       });
       return spec;
     } catch (e) { return null; }
@@ -696,11 +944,14 @@
    * export
    * ------------------------------------------------------------------ */
   var api = {
-    VERSION: '1.0.0',
+    VERSION: '1.1.0',
     PALETTE: PALETTE,
     PRESETS: PRESETS,
+    PHOTO_PROTOTYPES: PHOTO_PROTOTYPES,
     presetById: presetById,
     specFromPreset: specFromPreset,
+    analyzePhoto: analyzePhoto,
+    specFromPhoto: specFromPhoto,
     normalize: normalize,
     autoName: autoName,
     build: build,

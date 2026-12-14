@@ -272,6 +272,109 @@
     ok('glue tabs are placed outside the net on every preset', bad.length === 0, bad.join('; '));
   })();
 
+  /* 13. photo analysis: a synthetic picture of a box, a can, a tent, a diamond */
+  (function () {
+    function pic(w, h, paint) {
+      var d = new Array(w * h * 4);
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          var i = (y * w + x) * 4, c = paint(x, y, w, h);
+          d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+        }
+      }
+      return { data: d, width: w, height: h };
+    }
+    var wall = [246, 246, 246];
+    var box = pic(80, 80, function (x, y) { return (x > 10 && x < 70 && y > 10 && y < 70) ? [190, 90, 60] : wall; });
+    var can = pic(80, 160, function (x, y) { return (x > 22 && x < 58 && y > 8 && y < 152) ? [60, 110, 200] : wall; });
+    var tent = pic(100, 100, function (x, y) { return (Math.abs(x - 50) < (y - 8) * 0.5 && y > 8) ? [240, 180, 40] : wall; });
+    var gem = pic(100, 100, function (x, y) { return (Math.abs(x - 50) + Math.abs(y - 50) < 42) ? [120, 80, 200] : wall; });
+
+    var ab = F.analyzePhoto(box), ac = F.analyzePhoto(can), at = F.analyzePhoto(tent), ag = F.analyzePhoto(gem);
+    ok('photo of a box is read as a cube', ab && ab.shapeId === 'cube', ab && ab.shapeId);
+    ok('photo of a tall object becomes a tall prism', ac && ac.kind === 'prism' && ac.shapeId === 'hexprism', ac && (ac.shapeId + ' h=' + ac.height));
+    ok('photo of a tent becomes a pyramid', at && at.kind === 'pyramid' && Math.abs(at.features.taperTop) < 0.5, at && (at.shapeId + ' top=' + at.features.taperTop));
+    ok('photo of a diamond becomes the octahedron', ag && ag.shapeId === 'octahedron', ag && ag.shapeId);
+    ok('analysis fills the box (square stays square)', ab && Math.abs(ab.features.aspect - 1) < 0.08, ab && ab.features.aspect);
+    ok('tall photo keeps the object width, grows the height', ac && ac.height > 2, ac && ac.height);
+    ok('every analysis offers alternative shapes', ab && ab.alternatives.length === 3 && ab.alternatives[0].d <= ab.alternatives[1].d,
+      ab && JSON.stringify(ab.alternatives));
+    ok('confidence is reported', ['high', 'medium', 'low'].indexOf(ab.confidence) >= 0, ab && ab.confidence);
+
+    /* a round object in the frame is the cylinder-like prism */
+    var round = pic(100, 100, function (x, y) { return Math.hypot(x - 50, y - 50) < 40 ? [80, 80, 90] : wall; });
+    var ar = F.analyzePhoto(round);
+    ok('a round object becomes the cylinder-like prism', ar && ar.shapeId === 'hexprism', ar && ar.shapeId);
+
+    /* internal detail (fold lines, print) is measured, not guessed */
+    var plain = pic(80, 80, function (x, y) { return (x > 10 && x < 70 && y > 10 && y < 70) ? [190, 90, 60] : wall; });
+    var striped = pic(80, 80, function (x, y) {
+      if (!(x > 10 && x < 70 && y > 10 && y < 70)) return wall;
+      return (Math.floor(x / 6) % 2) ? [60, 30, 20] : [190, 90, 60];
+    });
+    var ap = F.analyzePhoto(plain), as = F.analyzePhoto(striped);
+    ok('edge detail is measured inside the outline', as.features.edges > ap.features.edges,
+      ap.features.edges + ' vs ' + as.features.edges);
+    ok('symmetry is measured', ab.features.symmetry > 0.9 && at.features.symmetry > 0.9, ab.features.symmetry + '/' + at.features.symmetry);
+
+    /* palette: six valid hex colours taken from the object, in its own family */
+    var hexOk = function (c) { return /^#[0-9a-f]{6}$/.test(c); };
+    var palOk = [ab, ac, at, ag].every(function (a) { return a && a.colors.length === 6 && a.colors.every(hexOk); });
+    ok('analysis yields 6 valid hex colours for every photo', palOk, ab && ab.colors.join(','));
+    var r = parseInt(ab.colors[0].slice(1, 3), 16), g = parseInt(ab.colors[0].slice(3, 5), 16), b = parseInt(ab.colors[0].slice(5, 7), 16);
+    ok('the dominant colour is the object, not the wall', r > 140 && g < 140 && b < 120, ab.colors[0]);
+
+    /* a busy background falls back to the whole frame instead of failing */    var busy = pic(64, 64, function (x, y) { return [(x * 7) % 256, (y * 11) % 256, ((x + y) * 5) % 256]; });
+    var abusy = F.analyzePhoto(busy);
+    ok('a busy background still returns a solid', abusy && !!abusy.shapeId, abusy && abusy.shapeId);
+    ok('missing / tiny images are refused', F.analyzePhoto(null) === null && F.analyzePhoto({ data: [0, 0, 0, 255], width: 1, height: 1 }) === null);
+  })();
+
+  /* 14. a photo spec is a normal solid: it builds, folds and measures */  (function () {
+    var a = F.analyzePhoto((function () {
+      var w = 60, h = 60, d = new Array(w * h * 4);
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var i = (y * w + x) * 4, inside = (x > 8 && x < 52 && y > 8 && y < 52);
+        d[i] = inside ? 30 : 250; d[i + 1] = inside ? 120 : 250; d[i + 2] = inside ? 200 : 250; d[i + 3] = 255;
+      }
+      return { data: d, width: w, height: h };
+    })());
+    var spec = F.specFromPhoto(a);
+    ok('specFromPhoto marks the spec as a photo', spec.photo === true && spec.id === 'photo', spec.id + '/' + spec.photo);
+    ok('specFromPhoto keeps the analysed colours', spec.colors.length === F.counts(spec).F, spec.colors.length + '/' + F.counts(spec).F);
+    var m = F.build(spec);
+    ok('a photo spec builds a full net', m.faces.length === F.counts(spec).F, m.faces.length);
+    var closed = F.pose(m, 1);
+    var zmax = 0;
+    closed.forEach(function (f) { f.points.forEach(function (p) { zmax = Math.max(zmax, p[2]); }); });
+    ok('a photo spec folds up in 3D', zmax > 0.3, 'zmax=' + zmax.toFixed(3));
+    var mm = F.measure(spec);
+    ok('a photo spec measures without NaN', isFinite(mm.area) && isFinite(mm.volume) && mm.volume > 0, mm.area + '/' + mm.volume);
+    ok('a photo net prints', F.netSVG(spec).indexOf('<svg') === 0);
+  })();
+
+  /* 15. the share link carries the photo palette and shape flag, never pixels */
+  (function () {
+    var a = F.analyzePhoto((function () {
+      var w = 40, h = 40, d = new Array(w * h * 4);
+      for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+        var i = (y * w + x) * 4, inside = (x > 6 && x < 34 && y > 6 && y < 34);
+        d[i] = inside ? 200 : 250; d[i + 1] = inside ? 60 : 250; d[i + 2] = inside ? 40 : 250; d[i + 3] = 255;
+      }
+      return { data: d, width: w, height: h };
+    })());
+    var spec = F.specFromPhoto(a);
+    var url = F.shareUrl(spec, 'https://3d.wishwifi.com/');
+    ok('photo share link stays short', url.length < 400, url.length + ' chars');
+    ok('photo share link carries no image data', url.indexOf('data:') < 0 && url.length < 400, url.slice(0, 70));
+    var back = F.parseQuery(url);
+    ok('photo share link decodes to the same shape', !!back && back.kind === spec.kind && back.n === spec.n && Math.abs(back.height - spec.height) < 1e-3,
+      back && (back.kind + ' n=' + back.n + ' h=' + back.height));
+    ok('decoded photo link keeps the palette flag and colours', back && back.photo === true && back.colors.join() === spec.colors.join(), back && back.colors.join());
+    var plain = F.parseQuery(F.shareUrl(F.specFromPreset('cube'), 'https://3d.wishwifi.com/'));
+    ok('a normal link is not marked as a photo', plain && plain.photo === false);
+  })();
+
   var passed = results.filter(function (r) { return r.pass; }).length;
   var out = results.map(function (r) {
     return (r.pass ? 'PASS  ' : 'FAIL  ') + r.name + (r.pass ? '' : '   [' + r.detail + ']');

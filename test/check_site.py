@@ -184,6 +184,39 @@ check(not wide, "style.css has no fixed width above 340px", ", ".join(wide))
 check("overflow-x: hidden" in css, "style.css guards against horizontal overflow")
 check("@media (max-width: 640px)" in css, "style.css has a phone breakpoint")
 
+# 7b. the game screen: canvas, chips, pull slider and camera in the first block
+index_src = (ROOT / "index.html").read_text(encoding="utf-8")
+first_screen = index_src.split('<section class="about"')[0]
+for needle, label in (('id="view"', '3D canvas'), ('id="shapeChips"', 'shape chips'),
+                      ('id="cord"', 'pull slider'), ('id="snapBtn"', 'Snap Photo button')):
+    check(needle in first_screen, f"first screen contains the {label}")
+order = [first_screen.find('id="view"'), first_screen.find('id="shapeChips"'),
+         first_screen.find('id="cord"'), first_screen.find('id="snapBtn"')]
+check(all(v >= 0 for v in order) and order == sorted(order),
+      "first screen order: canvas → chips → slider → Snap Photo", str(order))
+for label in ("Pull to Fold", "Snap Photo", "Make Shape", "Print Net", "Share"):
+    check(label in index_src, f"short label present: {label}")
+
+# 7c. the brief asked for a short first screen: no wall of text above the fold
+paras = re.findall(r"<p[^>]*>(.*?)</p>", first_screen, flags=re.S)
+long_paras = [re.sub(r"<[^>]+>", "", p).strip() for p in paras]
+long_paras = [p for p in long_paras if len(p) > 200]
+check(not long_paras, "no long paragraph on the first screen (help text is folded away)",
+      (long_paras[0][:60] + "…") if long_paras else "")
+check(index_src.count("<h1") == 1, "index.html has exactly one h1 in the source", str(index_src.count("<h1")))
+
+# 7d. the camera is a real capture input and the photo pipeline stays on the device
+check('accept="image/*"' in index_src and 'capture="environment"' in index_src,
+      "index.html has a camera file input (accept=image/*, capture=environment)")
+check('type="file"' in index_src and index_src.count('type="file"') >= 2,
+      "index.html also offers a plain file picker (desktop/webcam path)", str(index_src.count('type="file"')))
+core_src = (ROOT / "assets" / "core.js").read_text(encoding="utf-8")
+net_calls = re.findall(r"\bfetch\s*\(|XMLHttpRequest|api\.openai|apiKey|Authorization", app_src + core_src)
+check(not net_calls, "photo pipeline makes no network call (nothing uploaded, no paid API)", ", ".join(set(net_calls)))
+check("analyzePhoto" in core_src and "analyzePhoto" in app_src, "the app runs the in-browser photo analysis")
+check("CanvasTexture" in app_src and "buildFaceTextures" in app_src, "face textures are painted from the photo on a canvas")
+check("getUserMedia" in app_src, "desktop webcam path exists")
+
 # 8. net SVG validity for every preset + a big custom shape
 svg_probe = """
 (function(){
