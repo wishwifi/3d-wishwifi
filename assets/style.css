@@ -160,12 +160,12 @@ p { margin: 0 0 .7em; color: var(--ink2); }
 }
 .pull-read { font-size: .95rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); min-width: 42px; text-align: right; }
 .cord {
-  position: relative; flex: 1 1 auto; height: 44px; min-width: 60px;
+  position: relative; flex: 1 1 auto; height: 52px; min-width: 60px;
   touch-action: none; cursor: grab; user-select: none;
 }
 .cord:active { cursor: grabbing; }
 .cord-rail {
-  position: absolute; left: 0; right: 0; top: 50%; height: 8px; margin-top: -4px;
+  position: absolute; left: 0; right: 0; top: 50%; height: 10px; margin-top: -5px;
   border-radius: 99px; background: #e8ebfb; overflow: hidden;
 }
 .cord-fill {
@@ -173,10 +173,10 @@ p { margin: 0 0 .7em; color: var(--ink2); }
   border-radius: 99px; background: linear-gradient(90deg, #6366f1, #ec4899);
 }
 .cord-knot {
-  position: absolute; top: 50%; left: 0; width: 36px; height: 36px; margin: -18px 0 0 -18px;
+  position: absolute; top: 50%; left: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px;
   border-radius: 50%; background: #fff; border: 3px solid var(--primary);
   box-shadow: 0 8px 20px -8px rgba(99, 102, 241, .9);
-  display: grid; place-items: center; font-size: 14px; color: var(--primary);
+  display: grid; place-items: center; font-size: 17px; color: var(--primary);
   pointer-events: none;
 }
 .cord:focus-visible { outline: none; }
