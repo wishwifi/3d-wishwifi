@@ -46,7 +46,11 @@ diameters — asserted in the tests).
 ```sh
 python test/run_tests.py    # 25 geometry / codec / net checks  (QuickJS, no Node needed)
 python test/check_site.py   # 53 static site checks
+python test/run_smoke.py    # 26 checks: boots the real app against a DOM + THREE stub
+node test/jsdom_check.js    # 23 checks: loads index.html in jsdom (needs `npm i jsdom`)
 ```
+
+The jsdom run has no WebGL, so it also exercises the graceful "no WebGL" fallback.
 
 ## Share links
 

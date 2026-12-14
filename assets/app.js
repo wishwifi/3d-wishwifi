@@ -613,7 +613,8 @@
   /* --------------------------------------------------------------- share */
   function updateShare() {
     var input = $('shareUrl');
-    var url = F.shareUrl(state.spec, location.origin + location.pathname);
+    var base = location.protocol === 'file:' ? 'https://3d.wishwifi.com/' : location.origin + location.pathname;
+    var url = F.shareUrl(state.spec, base);
     if (input) input.value = url;
     try { history.replaceState(null, '', '?s=' + F.encode(state.spec)); } catch (e) { }
     var x = $('xShare'), wa = $('waShare'), pl = $('printLink');
