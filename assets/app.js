@@ -273,7 +273,9 @@
     lastTs = ts;
     if (state.playing) {
       state.t += state.dir * dt * state.speed;
-      if (state.t >= 1) { state.t = 1; state.dir = -1; }
+      if (state.autoDemo && state.t >= 1) {
+        state.t = 1; state.autoDemo = false; stopPlay();
+      } else if (state.t >= 1) { state.t = 1; state.dir = -1; }
       if (state.t <= 0) { state.t = 0; state.dir = 1; }
       setFold(state.t, true);
     }
@@ -614,11 +616,10 @@
     var url = F.shareUrl(state.spec, location.origin + location.pathname);
     if (input) input.value = url;
     try { history.replaceState(null, '', '?s=' + F.encode(state.spec)); } catch (e) { }
-    var x = $('xShare'), wa = $('waShare'), kk = $('kkShare'), pl = $('printLink');
+    var x = $('xShare'), wa = $('waShare'), pl = $('printLink');
     var text = 'I made a ' + state.spec.name + ' that folds up from a flat net — pull the string!';
     if (x) x.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent(url);
     if (wa) wa.href = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + url);
-    if (kk) kk.href = 'https://sharer.kakao.com/talk/friends/picker/link?url=' + encodeURIComponent(url);
     if (pl) pl.href = 'print.html?s=' + F.encode(state.spec);
     var pl2 = $('printLink2');
     if (pl2) pl2.href = 'print.html?s=' + F.encode(state.spec);
@@ -644,6 +645,21 @@
     });
     var png = $('pngBtn');
     if (png) png.addEventListener('click', savePNG);
+    /* KakaoTalk has no public share URL without an app key: use the phone's own
+       share sheet (it lists KakaoTalk) and fall back to copying the link. */
+    var kk = $('kkShare');
+    if (kk) kk.addEventListener('click', function () {
+      var url = $('shareUrl') ? $('shareUrl').value : location.href;
+      if (navigator.share) {
+        navigator.share({ title: 'Fold3D — ' + state.spec.name, text: 'Pull the string and watch the net fold into a solid.', url: url })
+          .catch(function () { });
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(function () { toast('Link copied — paste it into KakaoTalk'); });
+      } else {
+        fallbackCopy(url);
+        toast('Link copied — paste it into KakaoTalk');
+      }
+    });
   }
 
   function fallbackCopy(val) {
@@ -741,16 +757,16 @@
     updateStudioSummary();
     requestAnimationFrame(loop);
 
-    /* gentle entrance: fold a little so the idea is obvious */
+    /* entrance demo: fold the cube up once so the idea is obvious, then rest closed */
     setTimeout(function () {
       if (state.t === 0 && !state.playing) {
         state.playing = true;
+        state.autoDemo = true;
         state.dir = 1;
         var btn = $('playBtn');
         if (btn) { btn.innerHTML = '<span aria-hidden="true">❚❚</span> Pause'; btn.setAttribute('aria-pressed', 'true'); }
-        setTimeout(function () { if (state.playing) stopPlay(); }, 2600);
       }
-    }, 700);
+    }, 650);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

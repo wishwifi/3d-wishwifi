@@ -605,7 +605,6 @@
     var model = build(spec);
     var s = model.spec;
     var m = measure(s);
-    var pad = opts.pad || 46;
     var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
     model.faces.forEach(function (f) {
       f.poly.forEach(function (p) {
@@ -614,58 +613,71 @@
       });
     });
     var w = maxX - minX, h = maxY - minY;
-    var span = Math.max(w, h);
-    var tabW = span * 0.035;
-    var vbW = Math.ceil(w + pad * 2 + tabW * 2);
-    var vbH = Math.ceil(h + pad * 2 + tabW * 2 + 34);
-    var ox = pad + tabW - minX, oy = pad + tabW - minY;
-    var X = function (p) { return round(p[0] + ox, 2); };
-    var Y = function (p) { return round(-(p[1]) + oy + h, 2); };
+    var span = Math.max(w, h, 1e-6);
+    var S = (opts.width || 640) / span;          /* px per world unit */
+    var pad = 26, tabW = 0.038 * span * S;
+    var headH = 24, footH = 30;
+    var vbW = Math.ceil(w * S + pad * 2 + tabW * 2);
+    var vbH = Math.ceil(h * S + pad * 2 + tabW * 2 + headH + footH);
+    var X = function (p) { return round(pad + tabW + (p[0] - minX) * S, 2); };
+    var Y = function (p) { return round(headH + pad + tabW + (maxY - p[1]) * S, 2); };
 
-    var tabs = glueTabs(model, tabW);
+    var tabs = glueTabs(model, 0.038 * span);
+    var numSize = Math.max(11, Math.round(0.05 * span * S));
 
     var svg = [];
-    svg.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vbW + ' ' + vbH + '" width="' + vbW + '" height="' + vbH + '" role="img" aria-label="Printable net of a ' + esc(s.name) + '">');
+    svg.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vbW + ' ' + vbH +
+      '" width="' + vbW + '" height="' + vbH + '" role="img" aria-label="Printable net of a ' + esc(s.name) + '">');
     svg.push('<rect x="0" y="0" width="' + vbW + '" height="' + vbH + '" fill="#ffffff"/>');
     svg.push('<g stroke-linejoin="round">');
-    /* glue tabs first (behind the faces) */
+
+    /* glue tabs sit behind the faces */
     tabs.forEach(function (t) {
       var pts = t.map(function (p) { return [X(p), Y(p)]; });
-      svg.push('<path d="' + svgPath(pts) + '" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/>');
+      svg.push('<path d="' + svgPath(pts) + '" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="5 4"/>');
     });
+
     /* faces */
-    model.faces.forEach(function (f, fi) {
+    model.faces.forEach(function (f) {
       var pts = f.poly.map(function (p) { return [X(p), Y(p)]; });
-      svg.push('<path d="' + svgPath(pts) + '" fill="' + (opts.mono ? '#ffffff' : hexA(f.color, 0.16)) + '" stroke="#0f172a" stroke-width="2"/>');
+      svg.push('<path d="' + svgPath(pts) + '" fill="' + (opts.mono ? '#ffffff' : hexA(f.color, 0.18)) +
+        '" stroke="#0f172a" stroke-width="2.2"/>');
     });
-    /* fold lines (edges shared by two faces) */
+
+    /* fold lines: every edge shared by two faces */
     var shared = {};
     model.faces.forEach(function (f) {
       for (var i = 0; i < f.poly.length; i++) {
         var a = f.poly[i], b = f.poly[(i + 1) % f.poly.length];
         var key = edgeKey(a, b);
-        shared[key] = shared[key] || [];
-        shared[key].push([a, b]);
+        (shared[key] = shared[key] || []).push([a, b]);
       }
     });
     Object.keys(shared).forEach(function (k) {
       if (shared[k].length < 2) return;
       var a = shared[k][0][0], b = shared[k][0][1];
       svg.push('<line x1="' + X(a) + '" y1="' + Y(a) + '" x2="' + X(b) + '" y2="' + Y(b) +
-        '" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="7 5" stroke-linecap="round"/>');
+        '" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="8 6" stroke-linecap="round"/>');
     });
     svg.push('</g>');
+
     /* face numbers */
     model.faces.forEach(function (f, fi) {
       var c = polyCentroid2(f.poly);
-      svg.push('<text x="' + X(c) + '" y="' + Y(c) + '" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="' +
-        Math.max(11, Math.round(span * 0.045)) + '" fill="#334155" text-anchor="middle" dominant-baseline="middle">' + (fi + 1) + '</text>');
+      svg.push('<text x="' + X(c) + '" y="' + round(Y(c) + numSize * 0.36, 2) +
+        '" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="' + numSize +
+        '" fill="#334155" text-anchor="middle">' + (fi + 1) + '</text>');
     });
-    /* footer */
-    var foot = s.name + '  ·  ' + m.faces + ' faces · ' + m.edges + ' edges · ' + m.vertices + ' vertices  ·  V − E + F = ' + m.euler;
-    svg.push('<text x="' + (vbW / 2) + '" y="' + (vbH - 14) + '" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" fill="#64748b" text-anchor="middle">' +
+
+    /* header + footer */
+    svg.push('<text x="' + (vbW / 2) + '" y="' + 16 +
+      '" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94a3b8" text-anchor="middle">' +
+      esc('Fold3D · 3d.wishwifi.com — cut on the solid lines, fold on the red dashed lines, glue the tabs') + '</text>');
+    var foot = s.name + '  ·  ' + m.faces + ' faces · ' + m.edges + ' edges · ' + m.vertices +
+      ' vertices  ·  V − E + F = ' + m.euler;
+    svg.push('<text x="' + (vbW / 2) + '" y="' + (vbH - 12) +
+      '" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" fill="#64748b" text-anchor="middle">' +
       esc(foot) + '</text>');
-    svg.push('<text x="' + (vbW / 2) + '" y="24" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94a3b8" text-anchor="middle">Fold3D · 3d.wishwifi.com — cut on the solid lines, fold on the red dashed lines, glue the tabs</text>');
     svg.push('</svg>');
     return svg.join('');
   }

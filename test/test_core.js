@@ -177,7 +177,8 @@
     if (/NaN|undefined/.test(overall)) bad.push('NaN/undefined in markup');
     var polys = (overall.match(/<path /g) || []).length;
     if (polys < 6) bad.push('too few face paths: ' + polys);
-    if ((overall.match(/stroke-dasharray="7 5"/g) || []).length < 4) bad.push('no fold lines');
+    var foldLines = (overall.match(/<line [^>]*stroke="#e11d48"/g) || []).length;
+    if (foldLines < 4) bad.push('no fold lines: ' + foldLines);
     F.PRESETS.forEach(function (p) {
       var svg = F.netSVG(F.specFromPreset(p.id));
       if (/NaN|undefined/.test(svg)) bad.push(p.id + ' NaN');
