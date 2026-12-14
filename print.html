@@ -94,7 +94,7 @@
     document.getElementById('netLead').textContent =
       'A ' + spec.name + ' — ' + m.faces + ' faces, ' + m.edges + ' edges, ' + m.vertices +
       ' vertices (V − E + F = ' + m.euler + '). Cut on the black lines, score and fold on the red dashed lines, then glue the pale tabs inside. Print at 100% — do not use "fit to page" if you want the size we drew.';
-    history.replaceState(null, '', '?s=' + F.encode(spec));
+    try { history.replaceState(null, '', '?s=' + F.encode(spec)); } catch (e) { /* file:// */ }
   }
 
   document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
