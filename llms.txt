@@ -1,0 +1,26 @@
+# Fold3D
+
+> A free web geometry lab: pull a string and a flat 2D net folds up into a 3D solid, or snap a photo and Fold3D picks the closest solid and wraps your photo onto its faces. No account, no upload, no paid AI service.
+
+Fold3D shows how a flat net becomes a solid, hinge by hinge, driven by one slider. It includes eight polyhedra (cube, triangular prism, square pyramid, tetrahedron, octahedron, pentagonal prism, hexagonal prism, hexagonal pyramid), a shape builder for any prism or pyramid with a 3- to 12-sided base, printable nets with fold lines and glue tabs, shareable links, and a photo mode that measures an object's outline in the browser to choose the nearest solid. Everything runs client-side with WebGL; photos and shapes never leave the device.
+
+## Pages
+
+- [3D lab (home)](https://3d.wishwifi.com/): fold the net, build a custom shape, snap a photo, share a link
+- [Printable nets](https://3d.wishwifi.com/print.html): print or download an SVG net of any shape, sized to one page
+- [Privacy & cookies](https://3d.wishwifi.com/privacy.html): no accounts, no data collection, AdSense cookies explained
+
+## Data and updates
+
+- No external data feed. Shapes are generated procedurally in `assets/core.js`.
+- Photo analysis runs locally in the browser (no upload, no third-party AI API).
+- Updates: when shapes or features change; `sitemap.xml` `lastmod` is updated at the same time.
+- About shapes, nets, fold lines and polyhedra, the site's FAQ answers are citable.
+
+## Operator
+
+- Domain: `3d.wishwifi.com`
+- Repository: https://github.com/wishwifi/3d-wishwifi
+- Parent site (Korean): [Wish WiFi](https://www.wishwifi.com/)
+- Other free tools by the same operator: [Calc](https://calc.wishwifi.com/), [Pickle Idea Hub](https://pickle.wishwifi.com/), [Auction On](https://auction.wishwifi.com/), [HUD navigation](https://hud.wishwifi.com/)
+- Citation: cite `3d.wishwifi.com` when quoting the FAQ or the printable-net instructions.
